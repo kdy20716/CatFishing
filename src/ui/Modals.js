@@ -7,6 +7,7 @@ import { Fish } from '../entities/Fish.js?v=7.7.0';
 import { getBaitIconSvg } from './BaitIcons.js?v=7.7.0';
 import { AQUARIUM_THEMES_INFO, FACILITY_UPGRADES, FOOD_TIERS } from '../systems/Aquarium.js?v=7.8.0';
 import { RoulettePhysics } from '../systems/RoulettePhysics.js?v=8.0.0';
+import { RustWheelPhysics, RUST_WHEEL_SECTORS } from '../systems/RustWheelPhysics.js?v=8.3.0';
 
 export class Modals {
   constructor(economy, encyclopedia, aquarium, soundEngine, hud, cloudSave = null) {
@@ -52,16 +53,33 @@ export class Modals {
     this.gamblingSystem = null;
     this.onPauseChange = null;
 
-    // 🎲 Gambler Roulette State
+    // 🎲 Gambler State (Hub, European Roulette & Rust Big Wheel)
+    this.currentGamblerView = 'hub'; // 'hub', 'roulette', 'rust'
     this.rouletteCanvas = document.getElementById('roulette-wheel-canvas');
     this.roulettePhysics = null;
+    this.rustCanvas = document.getElementById('rust-wheel-canvas');
+    this.rustWheelPhysics = null;
+
     this.selectedWagerType = null; // 'fish' or 'gold'
     this.selectedWagerFishId = null;
     this.selectedWagerGold = 0;
+
+    // Game 1: European Roulette
     this.selectedBetColor = null; // 'red', 'black', 'green'
     this.isRouletteSpinning = false;
-    this.rouletteAnimFrame = null;
-    this.lastRouletteTime = performance.now();
+
+    // Game 2: Rust Big Wheel
+    this.selectedRustBet = null; // 1, 3, 5, 10, 20
+    this.isRustWheelSpinning = false;
+
+    // 🎰 Multiplayer Casino Auto-Round System
+    this.mpCasinoRound = null;
+    this.mpCasinoPhase = 'idle'; // 'idle', 'betting', 'spinning', 'result'
+    this.mpCasinoLockedBet = null;
+    this.mpCasinoInterval = null;
+
+    this.gamblerAnimFrame = null;
+    this.lastGamblerTime = performance.now();
 
     this.initEventListeners();
     this.initSoundModalEvents();
@@ -76,6 +94,36 @@ export class Modals {
 
   setGamblingSystem(gamblingSystem) {
     this.gamblingSystem = gamblingSystem;
+    if (this.gamblingSystem) {
+      this.gamblingSystem.onMorningDeparture = () => {
+        if (this.isGamblerOpen()) {
+          const isSpinning = this.isRouletteSpinning || this.isRustWheelSpinning;
+          if (isSpinning) {
+            this.pendingMorningClose = true;
+            this.setGamblerDialogue("☀️ 어이쿠! 날이 밝아오고 있다냥! 이번 판이 끝나면 닻을 올리고 떠난다냥!");
+            this.hud?.showNotification?.('☀️ 날이 밝아오고 있습니다냥! 이번 회전이 끝나면 도박장이 닫힙니다.', '🌅');
+          } else {
+            this.closeGamblerModalWithMorningNotice();
+            this.gamblingSystem.boat.despawn();
+          }
+        } else {
+          this.gamblingSystem.boat.despawn();
+        }
+      };
+    }
+  }
+
+  setGamblerDialogue(text) {
+    const dEl = document.getElementById('gambler-npc-dialogue');
+    if (dEl) dEl.innerText = text;
+    const dHubEl = document.getElementById('gambler-npc-dialogue-hub');
+    if (dHubEl) dHubEl.innerText = text;
+  }
+
+  closeGamblerModalWithMorningNotice() {
+    if (this.gamblerModal) this.gamblerModal.classList.remove('visible');
+    this.hud?.showNotification?.('☀️ 날이 밝아와 도박 어선냥이가 닻을 올리고 먼 바다로 떠났습니다냥! ⛵ (밤에 다시 찾아옵니다)', '🌅');
+    if (this.sound) this.sound.playClick();
   }
 
   setRod(rod) {
@@ -88,6 +136,11 @@ export class Modals {
 
   setMultiplayer(multiplayer) {
     this.multiplayer = multiplayer;
+    if (this.multiplayer) {
+      this.multiplayer.onCasinoRoundSync = (roundData) => {
+        this.handleCasinoRoundSync(roundData);
+      };
+    }
   }
 
   canChangeEquipment() {
@@ -970,6 +1023,8 @@ export class Modals {
     if (this.userDropdownMenu) this.userDropdownMenu.classList.add('hidden');
     if (this.aquariumUI && !this.aquarium.isOpen) this.aquariumUI.classList.remove('visible');
     if (this.onPauseChange) this.onPauseChange(false);
+    document.body.classList.remove('modal-open');
+    this.stopMultiplayerCasinoLoop();
   }
 
   hasAnyModalOpen() {
@@ -1188,39 +1243,23 @@ export class Modals {
       gEl.innerText = this.economy.gold.toLocaleString() + ' G';
     }
 
-    // Initialize Roulette physics engine on canvas if not done
-    const canvas = document.getElementById('roulette-wheel-canvas');
-    if (canvas) {
-      if (!this.roulettePhysics) {
-        this.roulettePhysics = new RoulettePhysics(canvas);
-        this.roulettePhysics.resize(350, 350);
-
-        this.roulettePhysics.onBallFretHit = (intensity) => {
-          if (this.sound && typeof this.sound.playClick === 'function') {
-            this.sound.playClick();
-          }
-        };
-
-        this.roulettePhysics.onSettled = (result) => {
-          this.handleRouletteSettled(result);
-        };
-      } else {
-        this.roulettePhysics.resize(350, 350);
-      }
-    }
-
     // Reset current selection state
     this.selectedWagerType = null;
     this.selectedWagerFishId = null;
     this.selectedWagerGold = 0;
     this.selectedBetColor = null;
+    this.selectedRustBet = null;
     this.isRouletteSpinning = false;
+    this.isRustWheelSpinning = false;
 
     // Reset UI displays
     const resPill = document.getElementById('roulette-result-display');
     if (resPill) resPill.classList.add('hidden');
+    const rustPill = document.getElementById('rust-result-display');
+    if (rustPill) rustPill.classList.add('hidden');
 
     document.querySelectorAll('.btn-bet-choice').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('.btn-rust-choice').forEach(b => b.classList.remove('selected'));
     document.querySelectorAll('.btn-gold-chip').forEach(b => b.classList.remove('selected'));
 
     const basket = this.economy ? (this.economy.caughtFishBasket || []) : [];
@@ -1230,18 +1269,145 @@ export class Modals {
       this.switchGamblerTab('gold');
     }
 
-    this.renderGamblerFishList();
-    this.updateGamblerWagerSummary();
+    // Update nightly rule status labels
+    const statusHub = document.getElementById('gambler-night-status-hub');
+    if (statusHub) statusHub.innerText = '심야 한정: 매일 밤 출현 중';
+    const statusSeason = document.getElementById('gambler-season-status');
+    if (statusSeason) statusSeason.innerText = '심야 한정: 매일 밤 출현 중';
+
+    // Show Hub initially (좌측 게임 2개 / 우측 도박냥이)
+    this.showGamblerHub();
 
     this.gamblerModal.classList.add('visible');
+    document.body.classList.add('modal-open');
+  }
 
-    // Draw initial static wheel immediately
-    if (this.roulettePhysics) {
-      this.roulettePhysics.draw();
+  showGamblerHub() {
+    this.currentGamblerView = 'hub';
+    this.stopMultiplayerCasinoLoop();
+    const hubView = document.getElementById('gambler-hub-view');
+    const gameView = document.getElementById('gambler-game-view');
+
+    if (hubView) {
+      hubView.style.display = 'flex';
+      hubView.classList.add('active');
+    }
+    if (gameView) {
+      gameView.style.display = 'none';
+      gameView.classList.remove('active');
     }
 
-    // Start animation loop for roulette canvas
-    this.startRouletteLoop();
+    this.setGamblerDialogue("어서 와라냥! 귀한 물고기나 번쩍이는 골드로 대박을 노려볼 테냥? 어떤 게임에 도전하겠냥?");
+  }
+
+  showGamblerRoulette() {
+    this.currentGamblerView = 'roulette';
+    const hubView = document.getElementById('gambler-hub-view');
+    const gameView = document.getElementById('gambler-game-view');
+    const centerRoulette = document.getElementById('center-game-roulette');
+    const centerRust = document.getElementById('center-game-rust');
+    const titleEl = document.getElementById('gambler-active-game-title');
+
+    if (hubView) {
+      hubView.style.display = 'none';
+      hubView.classList.remove('active');
+    }
+    if (gameView) {
+      gameView.style.display = 'flex';
+      gameView.classList.add('active');
+    }
+    if (centerRoulette) centerRoulette.style.display = 'flex';
+    if (centerRust) centerRust.style.display = 'none';
+    if (titleEl) titleEl.innerHTML = '🎰 해적 37구 유러피언 룰렛';
+
+    this.initRouletteCanvas();
+    this.renderGamblerFishList();
+    this.updateGamblerWagerSummary();
+    this.setGamblerDialogue("정통 37구 유러피언 룰렛이다냥! 초록색 0번에 걸면 30배 잭팟이다냥!");
+    this.startGamblerLoop();
+    if (this.isMultiplayerActive()) {
+      this.startMultiplayerCasinoLoop();
+    }
+  }
+
+  showGamblerRustWheel() {
+    this.currentGamblerView = 'rust';
+    const hubView = document.getElementById('gambler-hub-view');
+    const gameView = document.getElementById('gambler-game-view');
+    const centerRoulette = document.getElementById('center-game-roulette');
+    const centerRust = document.getElementById('center-game-rust');
+    const titleEl = document.getElementById('gambler-active-game-title');
+
+    if (hubView) {
+      hubView.style.display = 'none';
+      hubView.classList.remove('active');
+    }
+    if (gameView) {
+      gameView.style.display = 'flex';
+      gameView.classList.add('active');
+    }
+    if (centerRoulette) centerRoulette.style.display = 'none';
+    if (centerRust) centerRust.style.display = 'flex';
+    if (titleEl) titleEl.innerHTML = '🎡 대형 행운의 바퀴';
+
+    this.initRustWheelCanvas();
+    this.renderGamblerFishList();
+    this.updateRustWagerSummary();
+    this.setGamblerDialogue("카지노의 명물 대형 바퀴다냥! 1, 3, 5, 10, 20 중 원하는 숫자에 배팅하라냥!");
+    this.startGamblerLoop();
+    if (this.isMultiplayerActive()) {
+      this.startMultiplayerCasinoLoop();
+    }
+  }
+
+  initRouletteCanvas() {
+    const canvas = document.getElementById('roulette-wheel-canvas');
+    if (!canvas) return;
+    const isMobile = window.innerWidth <= 860;
+    const size = isMobile ? Math.min(250, Math.max(220, Math.floor(window.innerWidth * 0.75))) : 280;
+    canvas.width = size;
+    canvas.height = size;
+
+    if (!this.roulettePhysics) {
+      this.roulettePhysics = new RoulettePhysics(canvas);
+      this.roulettePhysics.resize(size, size);
+      this.roulettePhysics.onBallFretHit = () => {
+        if (this.sound && typeof this.sound.playClick === 'function') {
+          this.sound.playClick();
+        }
+      };
+      this.roulettePhysics.onSettled = (result) => {
+        this.handleRouletteSettled(result);
+      };
+    } else {
+      this.roulettePhysics.resize(size, size);
+    }
+    this.roulettePhysics.draw();
+  }
+
+  initRustWheelCanvas() {
+    const canvas = document.getElementById('rust-wheel-canvas');
+    if (!canvas) return;
+    const isMobile = window.innerWidth <= 860;
+    const size = isMobile ? Math.min(250, Math.max(220, Math.floor(window.innerWidth * 0.75))) : 280;
+    canvas.width = size;
+    canvas.height = size;
+
+    if (!this.rustWheelPhysics) {
+      this.rustWheelPhysics = new RustWheelPhysics(canvas);
+      this.rustWheelPhysics.resize(size, size);
+      this.rustWheelPhysics.onPegTick = () => {
+        if (this.sound && typeof this.sound.playClick === 'function') {
+          this.sound.playClick();
+        }
+      };
+      this.rustWheelPhysics.onSettled = (sector) => {
+        this.handleRustWheelSettled(sector);
+      };
+    } else {
+      this.rustWheelPhysics.resize(size, size);
+    }
+    this.rustWheelPhysics.draw();
   }
 
   switchGamblerTab(tab) {
@@ -1254,42 +1420,76 @@ export class Modals {
     if (paneGold) paneGold.classList.toggle('active', tab === 'gold');
   }
 
-  startRouletteLoop() {
-    if (this.rouletteAnimFrame) {
-      cancelAnimationFrame(this.rouletteAnimFrame);
+  startGamblerLoop() {
+    if (this.gamblerAnimFrame) {
+      cancelAnimationFrame(this.gamblerAnimFrame);
     }
-    this.lastRouletteTime = performance.now();
+    this.lastGamblerTime = performance.now();
 
     const loop = (now) => {
-      const dt = Math.min(0.1, (now - this.lastRouletteTime) / 1000);
-      this.lastRouletteTime = now;
+      const dt = Math.min(0.1, (now - this.lastGamblerTime) / 1000);
+      this.lastGamblerTime = now;
 
-      if (this.roulettePhysics) {
+      if (this.currentGamblerView === 'roulette' && this.roulettePhysics) {
         this.roulettePhysics.update(dt);
         this.roulettePhysics.draw();
+      } else if (this.currentGamblerView === 'rust' && this.rustWheelPhysics) {
+        this.rustWheelPhysics.update(dt);
+        this.rustWheelPhysics.draw();
       }
 
-      if (this.isGamblerOpen()) {
-        this.rouletteAnimFrame = requestAnimationFrame(loop);
+      if (this.isGamblerOpen() && this.currentGamblerView !== 'hub') {
+        this.gamblerAnimFrame = requestAnimationFrame(loop);
       } else {
-        this.rouletteAnimFrame = null;
+        this.gamblerAnimFrame = null;
       }
     };
 
-    this.rouletteAnimFrame = requestAnimationFrame(loop);
+    this.gamblerAnimFrame = requestAnimationFrame(loop);
   }
 
   initGamblerEvents() {
+    // Hub Navigation: Game 1 Select
+    const btnRouletteHub = document.getElementById('btn-select-game-roulette');
+    if (btnRouletteHub) {
+      btnRouletteHub.addEventListener('click', () => {
+        this.sound?.playClick?.();
+        this.showGamblerRoulette();
+      });
+    }
+
+    // Hub Navigation: Game 2 Select (Rust)
+    const btnRustHub = document.getElementById('btn-select-game-rust');
+    if (btnRustHub) {
+      btnRustHub.addEventListener('click', () => {
+        this.sound?.playClick?.();
+        this.showGamblerRustWheel();
+      });
+    }
+
+    // Back to Hub Button
+    const btnBackHub = document.getElementById('btn-gambler-back-to-hub');
+    if (btnBackHub) {
+      btnBackHub.addEventListener('click', () => {
+        if (this.isRouletteSpinning || this.isRustWheelSpinning) {
+          this.hud?.showNotification?.('게임 회전이 끝날 때까지 기다려주세요냥!', '⚠️');
+          return;
+        }
+        this.sound?.playClick?.();
+        this.showGamblerHub();
+      });
+    }
+
     // 1. Tab buttons (Fish vs Gold)
     document.querySelectorAll('.gambler-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (this.isRouletteSpinning) return;
+        if (this.isRouletteSpinning || this.isRustWheelSpinning) return;
         this.sound?.playClick?.();
         this.switchGamblerTab(btn.dataset.tab);
       });
     });
 
-    // 2. Bet Color Choice Buttons
+    // 2. Roulette Bet Color Choice Buttons
     ['red', 'green', 'black'].forEach(color => {
       const btn = document.getElementById(`btn-bet-${color}`);
       if (btn) {
@@ -1305,10 +1505,26 @@ export class Modals {
       }
     });
 
-    // 3. Gold Fallback Chips
+    // 3. Rust Wheel Bet Choice Buttons (1, 3, 5, 10, 20)
+    [1, 3, 5, 10, 20].forEach(num => {
+      const btn = document.getElementById(`btn-rust-${num}`);
+      if (btn) {
+        btn.addEventListener('click', () => {
+          if (this.isRustWheelSpinning) return;
+          this.sound?.playClick?.();
+          this.selectedRustBet = num;
+          document.querySelectorAll('.btn-rust-choice').forEach(b => {
+            b.classList.toggle('selected', parseInt(b.dataset.rust, 10) === num);
+          });
+          this.updateRustWagerSummary();
+        });
+      }
+    });
+
+    // 4. Gold Fallback Chips
     document.querySelectorAll('.btn-gold-chip').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (this.isRouletteSpinning) return;
+        if (this.isRouletteSpinning || this.isRustWheelSpinning) return;
         let goldVal = 0;
         if (btn.dataset.gold === 'all') {
           goldVal = this.economy ? this.economy.gold : 0;
@@ -1329,15 +1545,16 @@ export class Modals {
         document.querySelectorAll('.gambler-fish-card').forEach(c => c.classList.remove('selected'));
 
         this.updateGamblerWagerSummary();
+        this.updateRustWagerSummary();
       });
     });
 
-    // 4. Custom Gold Apply Button
+    // 5. Custom Gold Apply Button
     const btnApplyCustom = document.getElementById('btn-apply-custom-gold');
     const inputCustom = document.getElementById('gambler-custom-gold');
     if (btnApplyCustom && inputCustom) {
       btnApplyCustom.addEventListener('click', () => {
-        if (this.isRouletteSpinning) return;
+        if (this.isRouletteSpinning || this.isRustWheelSpinning) return;
         const val = parseInt(inputCustom.value, 10);
         if (isNaN(val) || val < 100) {
           this.hud?.showNotification?.('최소 100 G 이상 입력해주세요냥!', '⚠️');
@@ -1356,14 +1573,31 @@ export class Modals {
         document.querySelectorAll('.gambler-fish-card').forEach(c => c.classList.remove('selected'));
 
         this.updateGamblerWagerSummary();
+        this.updateRustWagerSummary();
       });
     }
 
-    // 5. SPIN Button
-    const btnSpin = document.getElementById('btn-spin-roulette');
-    if (btnSpin) {
-      btnSpin.addEventListener('click', () => {
+    // 6. Roulette SPIN Button
+    const btnSpinRoulette = document.getElementById('btn-spin-roulette');
+    if (btnSpinRoulette) {
+      btnSpinRoulette.addEventListener('click', () => {
+        if (this.isMultiplayerActive()) {
+          this.hud?.showNotification?.('멀티플레이에서는 카운트다운 종료 시 자동으로 회전합니다냥! 판돈을 베팅해주세요.', '⏳');
+          return;
+        }
         this.handleStartRouletteSpin();
+      });
+    }
+
+    // 7. Rust Wheel SPIN Button
+    const btnSpinRust = document.getElementById('btn-spin-rust-wheel');
+    if (btnSpinRust) {
+      btnSpinRust.addEventListener('click', () => {
+        if (this.isMultiplayerActive()) {
+          this.hud?.showNotification?.('멀티플레이에서는 카운트다운 종료 시 자동으로 회전합니다냥! 판돈을 베팅해주세요.', '⏳');
+          return;
+        }
+        this.handleStartRustWheelSpin();
       });
     }
   }
@@ -1403,7 +1637,7 @@ export class Modals {
       `;
 
       card.addEventListener('click', () => {
-        if (this.isRouletteSpinning) return;
+        if (this.isRouletteSpinning || this.isRustWheelSpinning) return;
         this.sound?.playClick?.();
         this.selectedWagerType = 'fish';
         this.selectedWagerFishId = fish.basketId;
@@ -1414,6 +1648,7 @@ export class Modals {
         document.querySelectorAll('.btn-gold-chip').forEach(b => b.classList.remove('selected'));
 
         this.updateGamblerWagerSummary();
+        this.updateRustWagerSummary();
       });
 
       listEl.appendChild(card);
@@ -1434,7 +1669,7 @@ export class Modals {
         const fish = this.economy?.caughtFishBasket?.find(f => f.basketId === this.selectedWagerFishId);
         if (fish) {
           betAmountG = fish.price;
-          wagerTextEl.innerHTML = `🐟 <span style="color:#fde047;">${fish.name}</span> (${fish.price.toLocaleString()} G)`;
+          wagerTextEl.innerHTML = `🐟 <span style="color:#fde047;">${fish.name}</span> (${fish.price.toLocaleString()} G) <span style="font-size:10.5px; color:#4ade80;">[당첨 시 골드 환전]</span>`;
         } else {
           wagerTextEl.innerText = '선택 없음';
         }
@@ -1578,6 +1813,19 @@ export class Modals {
       gEl.innerText = this.economy.gold.toLocaleString() + ' G';
     }
 
+    // Update NPC dialogue based on outcome
+    if (wagerOutcome && wagerOutcome.success) {
+      if (wagerOutcome.isWin) {
+        if (wagerOutcome.isJackpot) {
+          this.setGamblerDialogue("👑 30배 잭팟이라니?! 오늘 밤 이 배는 너의 것이다냥!! 크하하!! 🎉🎉");
+        } else {
+          this.setGamblerDialogue("크하하! 대단한 솜씨다냥! 잭팟의 맛이 어떠냥? 황금빛 골드를 챙겨가라냥! 🪙");
+        }
+      } else {
+        this.setGamblerDialogue("크크크... 도박판이 원래 그런 법이다냥! 다음엔 더 큰 물고기를 걸고 도전해보라냥! 😼");
+      }
+    }
+
     // Reset wager selection
     this.selectedWagerFishId = null;
     this.selectedWagerGold = 0;
@@ -1586,6 +1834,712 @@ export class Modals {
     document.querySelectorAll('.btn-gold-chip').forEach(b => b.classList.remove('selected'));
     this.renderGamblerFishList();
     this.updateGamblerWagerSummary();
+
+    // 🌅 Check if morning arrived while spinning
+    if (this.pendingMorningClose) {
+      setTimeout(() => {
+        this.closeGamblerModalWithMorningNotice();
+        if (this.gamblingSystem && this.gamblingSystem.boat) {
+          this.gamblingSystem.boat.despawn();
+        }
+        this.pendingMorningClose = false;
+      }, 2400);
+    }
+  }
+
+  updateRustWagerSummary() {
+    const wagerTextEl = document.getElementById('rust-selected-wager-text');
+    const numTextEl = document.getElementById('rust-selected-num-text');
+    const payoutEl = document.getElementById('rust-estimated-payout');
+    const btnSpin = document.getElementById('btn-spin-rust-wheel');
+
+    let betAmountG = 0;
+
+    // 1. Wager text
+    if (wagerTextEl) {
+      if (this.selectedWagerType === 'fish' && this.selectedWagerFishId) {
+        const fish = this.economy?.caughtFishBasket?.find(f => f.basketId === this.selectedWagerFishId);
+        if (fish) {
+          betAmountG = fish.price;
+          wagerTextEl.innerHTML = `🐟 <span style="color:#fde047;">${fish.name}</span> (${fish.price.toLocaleString()} G) <span style="font-size:10.5px; color:#4ade80;">[당첨 시 골드 환전]</span>`;
+        } else {
+          wagerTextEl.innerText = '선택 없음';
+        }
+      } else if (this.selectedWagerType === 'gold' && this.selectedWagerGold > 0) {
+        betAmountG = this.selectedWagerGold;
+        wagerTextEl.innerHTML = `🪙 <span style="color:#fde047;">${this.selectedWagerGold.toLocaleString()} G</span>`;
+      } else {
+        wagerTextEl.innerText = '선택 없음';
+      }
+    }
+
+    // 2. Wheel number text & multiplier (1 pays 2x, 3 pays 3x, 5 pays 5x, 10 pays 10x, 20 pays 20x)
+    const multipliers = { 1: 2, 3: 3, 5: 5, 10: 10, 20: 20 };
+    const multiplier = this.selectedRustBet ? (multipliers[this.selectedRustBet] || 0) : 0;
+
+    if (numTextEl) {
+      if (this.selectedRustBet === 1) {
+        numTextEl.innerHTML = '<span style="color:#facc15; font-weight:800;">🟡 1번</span>';
+      } else if (this.selectedRustBet === 3) {
+        numTextEl.innerHTML = '<span style="color:#22c55e; font-weight:800;">🟢 3번</span>';
+      } else if (this.selectedRustBet === 5) {
+        numTextEl.innerHTML = '<span style="color:#38bdf8; font-weight:800;">🔵 5번</span>';
+      } else if (this.selectedRustBet === 10) {
+        numTextEl.innerHTML = '<span style="color:#c084fc; font-weight:800;">🟣 10번</span>';
+      } else if (this.selectedRustBet === 20) {
+        numTextEl.innerHTML = '<span style="color:#ef4444; font-weight:800;">👑 20번</span>';
+      } else {
+        numTextEl.innerText = '-';
+      }
+    }
+
+    // 3. Estimated Payout
+    if (payoutEl) {
+      if (betAmountG > 0 && multiplier > 0) {
+        const totalWin = betAmountG * multiplier;
+        payoutEl.innerHTML = `+${totalWin.toLocaleString()} G ${multiplier >= 10 ? '👑' : '✨'}`;
+      } else {
+        payoutEl.innerText = '+0 G';
+      }
+    }
+
+    // 4. Can spin?
+    const hasWager = (this.selectedWagerType === 'fish' && this.selectedWagerFishId) ||
+                     (this.selectedWagerType === 'gold' && this.selectedWagerGold > 0);
+    const hasBet = this.selectedRustBet !== null;
+
+    if (btnSpin) {
+      btnSpin.disabled = !(hasWager && hasBet) || this.isRustWheelSpinning;
+      btnSpin.innerText = this.isRustWheelSpinning ? '🎡 바퀴 회전 중...' : '🎡 행운의 바퀴 돌리기 (SPIN!)';
+    }
+  }
+
+  handleStartRustWheelSpin() {
+    if (this.isRustWheelSpinning || !this.rustWheelPhysics) return;
+
+    const hasWager = (this.selectedWagerType === 'fish' && this.selectedWagerFishId) ||
+                     (this.selectedWagerType === 'gold' && this.selectedWagerGold > 0);
+    if (!hasWager || this.selectedRustBet === null) {
+      this.hud?.showNotification?.('베팅할 물고기/골드와 번호를 선택해주세요!', '⚠️');
+      return;
+    }
+
+    this.isRustWheelSpinning = true;
+    this.sound?.playCoin?.();
+
+    const resPill = document.getElementById('rust-result-display');
+    if (resPill) resPill.classList.add('hidden');
+
+    this.updateRustWagerSummary();
+
+    // Spin rust wheel physics
+    this.rustWheelPhysics.spin();
+  }
+
+  handleRustWheelSettled(sector) {
+    this.isRustWheelSpinning = false;
+
+    // Show result pill
+    const resPill = document.getElementById('rust-result-display');
+    const numEl = document.getElementById('rust-result-num');
+    const multEl = document.getElementById('rust-result-mult');
+
+    if (resPill && numEl && multEl) {
+      numEl.innerText = sector.number;
+      multEl.innerText = `${sector.number}번 적중!`;
+      resPill.classList.remove('hidden');
+    }
+
+    // Add to history chips
+    const histList = document.getElementById('rust-history-list');
+    if (histList) {
+      const chip = document.createElement('span');
+      chip.className = `rust-hist-chip col-${sector.number}`;
+      chip.innerText = sector.number;
+      histList.prepend(chip);
+      while (histList.children.length > 7) {
+        histList.removeChild(histList.lastChild);
+      }
+    }
+
+    let wagerOutcome = null;
+    if (this.selectedWagerType === 'fish' && this.gamblingSystem) {
+      wagerOutcome = this.gamblingSystem.resolveRustFishWager(
+        this.selectedWagerFishId,
+        this.selectedRustBet,
+        sector.number
+      );
+    } else if (this.selectedWagerType === 'gold' && this.gamblingSystem) {
+      wagerOutcome = this.gamblingSystem.resolveRustGoldWager(
+        this.selectedWagerGold,
+        this.selectedRustBet,
+        sector.number
+      );
+    }
+
+    if (wagerOutcome && wagerOutcome.success) {
+      if (wagerOutcome.isWin) {
+        this.sound?.playLevelUp?.();
+        if (wagerOutcome.fishName) {
+          this.hud?.showNotification?.(
+            `🐟 [물고기 환전 당첨!] 베팅한 '${wagerOutcome.fishName}'(가치: ${wagerOutcome.fishBaseValue.toLocaleString()}G)이(가) ${wagerOutcome.multiplier}배 골드로 환전되어 +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`,
+            '💰'
+          );
+          this.setGamblerDialogue(`싱싱한 '${wagerOutcome.fishName}'을(를) ${wagerOutcome.multiplier}배 골드(+${wagerOutcome.winGold.toLocaleString()} G)로 두둑하게 환전해줬다냥! 대박이다냥! 🪙✨`);
+        } else if (wagerOutcome.isJackpot) {
+          this.hud?.showNotification?.(
+            `👑 [20번 대박 잭팟!!] 20번 슬롯 적중! +${wagerOutcome.winGold.toLocaleString()} G 획득!! 🎉🎉`,
+            '✨'
+          );
+        } else {
+          this.hud?.showNotification?.(
+            `🎉 [행운의 바퀴 승리!] ${sector.number}번 적중! +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`,
+            '💰'
+          );
+        }
+      } else {
+        this.sound?.playSplash?.();
+        if (wagerOutcome.fishName) {
+          this.hud?.showNotification?.(
+            `😭 [물고기 도박 패배...] '${wagerOutcome.fishName}'을(를) 잃었습니다냥...`,
+            '💀'
+          );
+          this.setGamblerDialogue(`크크크... 아쉽게도 '${wagerOutcome.fishName}'은(는) 내 뱃속으로 들어갔다냥! 다음엔 꼭 골드로 환전해가라냥! 😼`);
+        } else {
+          this.hud?.showNotification?.(
+            `😭 [행운의 바퀴 낙첨...] 바퀴가 ${sector.number}번에 멈췄습니다냥...`,
+            '💀'
+          );
+        }
+      }
+    }
+
+    // Update gold display in header
+    const gEl = document.getElementById('gambler-header-gold');
+    if (gEl && this.economy) {
+      gEl.innerText = this.economy.gold.toLocaleString() + ' G';
+    }
+
+    // Update NPC dialogue
+    if (wagerOutcome && wagerOutcome.success) {
+      if (wagerOutcome.isWin) {
+        if (wagerOutcome.isJackpot) {
+          this.setGamblerDialogue("👑 20번에 대박 잭팟이라니?! 대단한 행운의 집사 인정이다냥!! 크하하!! 🎉🎉");
+        } else {
+          this.setGamblerDialogue("크하하! 훌륭한 촉이다냥! 당첨금 골드를 두둑이 챙겨가라냥! 🪙");
+        }
+      } else {
+        this.setGamblerDialogue("크크크... 아깝게 빗나갔다냥! 다음 바퀴에선 대박이 터질 수도 있다냥! 😼");
+      }
+    }
+
+    // Reset wager selection
+    this.selectedWagerFishId = null;
+    this.selectedWagerGold = 0;
+    this.selectedWagerType = null;
+    document.querySelectorAll('.btn-gold-chip').forEach(b => b.classList.remove('selected'));
+    this.renderGamblerFishList();
+    this.updateRustWagerSummary();
+
+    // 🌅 Check if morning arrived while spinning
+    if (this.pendingMorningClose) {
+      setTimeout(() => {
+        this.closeGamblerModalWithMorningNotice();
+        if (this.gamblingSystem && this.gamblingSystem.boat) {
+          this.gamblingSystem.boat.despawn();
+        }
+        this.pendingMorningClose = false;
+      }, 2400);
+    }
+  }
+
+
+  // =========================================================
+  // 🎰 Multiplayer Casino Auto-Round System
+  // =========================================================
+  isMultiplayerActive() {
+    return !!(this.multiplayer && this.multiplayer.isConnected && this.multiplayer.roomId);
+  }
+
+  startMultiplayerCasinoLoop() {
+    if (!this.isMultiplayerActive()) return;
+    if (this.mpCasinoInterval) return;
+
+    this.mpCasinoInterval = setInterval(() => {
+      this.tickMultiplayerCasino();
+    }, 250);
+
+    this.tickMultiplayerCasino();
+  }
+
+  stopMultiplayerCasinoLoop() {
+    if (this.mpCasinoInterval) {
+      clearInterval(this.mpCasinoInterval);
+      this.mpCasinoInterval = null;
+    }
+  }
+
+  handleCasinoRoundSync(roundData) {
+    if (!roundData || !roundData.roundId) return;
+    if (!this.mpCasinoRound || this.mpCasinoRound.roundId !== roundData.roundId) {
+      this.mpCasinoRound = roundData;
+      this.mpCasinoPhase = 'betting';
+      this.mpCasinoLockedBet = null;
+      if (this.isGamblerOpen()) {
+        this.tickMultiplayerCasino();
+      }
+    }
+  }
+
+  tickMultiplayerCasino() {
+    if (!this.isMultiplayerActive()) {
+      this.stopMultiplayerCasinoLoop();
+      return;
+    }
+
+    if (!this.isGamblerOpen() || this.currentGamblerView === 'hub') {
+      return;
+    }
+
+    const now = Date.now();
+
+    // 1. Advance or generate new round if needed
+    if (!this.mpCasinoRound || now >= this.mpCasinoRound.resultEndTime) {
+      const isHost = this.multiplayer.isHost;
+      const isOverdue = this.mpCasinoRound && (now >= this.mpCasinoRound.resultEndTime + 2500);
+
+      if (isHost || isOverdue || !this.mpCasinoRound) {
+        const roundId = 'rnd_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+        const rustTargetIndex = Math.floor(Math.random() * 25);
+        const rustTargetSector = RUST_WHEEL_SECTORS[rustTargetIndex];
+        const rouletteTargetNum = ROULETTE_NUMBERS[Math.floor(Math.random() * ROULETTE_NUMBERS.length)];
+        const startTime = Date.now();
+        const bettingDuration = 15; // 15s betting phase
+        const spinDuration = 4.5;   // 4.5s spin phase
+        const resultDuration = 5.0; // 5.0s result phase
+
+        const newRound = {
+          roundId,
+          startTime,
+          bettingDuration,
+          spinDuration,
+          resultDuration,
+          bettingEndTime: startTime + (bettingDuration * 1000),
+          spinEndTime: startTime + ((bettingDuration + spinDuration) * 1000),
+          resultEndTime: startTime + ((bettingDuration + spinDuration + resultDuration) * 1000),
+          rustTargetIndex,
+          rustTargetNumber: rustTargetSector.number,
+          rouletteTargetNumber: rouletteTargetNum,
+          dealerId: this.multiplayer.playerId
+        };
+
+        this.mpCasinoRound = newRound;
+        this.mpCasinoPhase = 'betting';
+        this.mpCasinoLockedBet = null;
+        this.multiplayer.broadcastCasinoRound(newRound);
+      } else {
+        return;
+      }
+    }
+
+    const round = this.mpCasinoRound;
+    if (!round) return;
+
+    // 2. State Machine: Betting vs Spinning vs Result
+    if (now < round.bettingEndTime) {
+      // ===== PHASE 1: BETTING =====
+      this.mpCasinoPhase = 'betting';
+      const timeLeft = Math.max(0, Math.ceil((round.bettingEndTime - now) / 1000));
+
+      if (this.currentGamblerView === 'rust') {
+        const btnSpin = document.getElementById('btn-spin-rust-wheel');
+        if (btnSpin) {
+          btnSpin.disabled = false;
+          const hasBet = this.selectedRustBet !== null;
+          const hasWager = (this.selectedWagerType === 'fish' && this.selectedWagerFishId) ||
+                           (this.selectedWagerType === 'gold' && this.selectedWagerGold > 0);
+          if (hasBet && hasWager) {
+            const wagerName = this.selectedWagerType === 'fish' ? '물고기' : `${this.selectedWagerGold.toLocaleString()}G`;
+            btnSpin.innerHTML = `✅ [베팅 완료: ${wagerName} → ${this.selectedRustBet}번] 마감까지 ${timeLeft}초... (자동 회전)`;
+            btnSpin.style.background = 'linear-gradient(135deg, #15803d, #16a34a)';
+            btnSpin.style.color = '#ffffff';
+          } else {
+            btnSpin.innerHTML = `⏳ [베팅 진행 중] 마감까지 ${timeLeft}초... (번호/판돈 선택)`;
+            btnSpin.style.background = 'linear-gradient(135deg, #ca8a04, #eab308)';
+            btnSpin.style.color = '#1e1b4b';
+          }
+        }
+      } else if (this.currentGamblerView === 'roulette') {
+        const btnSpinRoulette = document.getElementById('btn-spin-roulette');
+        if (btnSpinRoulette) {
+          btnSpinRoulette.disabled = false;
+          const hasColor = !!this.selectedBetColor;
+          const hasWager = (this.selectedWagerType === 'fish' && this.selectedWagerFishId) ||
+                           (this.selectedWagerType === 'gold' && this.selectedWagerGold > 0);
+          if (hasColor && hasWager) {
+            const wagerName = this.selectedWagerType === 'fish' ? '물고기' : `${this.selectedWagerGold.toLocaleString()}G`;
+            btnSpinRoulette.innerHTML = `✅ [베팅 완료: ${wagerName} → ${this.selectedBetColor.toUpperCase()}] 마감까지 ${timeLeft}초... (자동 회전)`;
+            btnSpinRoulette.style.background = 'linear-gradient(135deg, #15803d, #16a34a)';
+            btnSpinRoulette.style.color = '#ffffff';
+          } else {
+            btnSpinRoulette.innerHTML = `⏳ [베팅 진행 중] 마감까지 ${timeLeft}초... (색상/판돈 선택)`;
+            btnSpinRoulette.style.background = 'linear-gradient(135deg, #ca8a04, #eab308)';
+            btnSpinRoulette.style.color = '#1e1b4b';
+          }
+        }
+      }
+    } else if (now >= round.bettingEndTime && now < round.spinEndTime) {
+      // ===== PHASE 2: SPINNING =====
+      if (this.mpCasinoPhase !== 'spinning') {
+        this.mpCasinoPhase = 'spinning';
+
+        if (this.currentGamblerView === 'rust') {
+          const hasBet = this.selectedRustBet !== null;
+          const hasWager = (this.selectedWagerType === 'fish' && this.selectedWagerFishId) ||
+                           (this.selectedWagerType === 'gold' && this.selectedWagerGold > 0);
+          if (hasBet && hasWager) {
+            this.mpCasinoLockedBet = {
+              game: 'rust',
+              wagerType: this.selectedWagerType,
+              wagerFishId: this.selectedWagerFishId,
+              wagerGold: this.selectedWagerGold,
+              rustBet: this.selectedRustBet
+            };
+            this.sound?.playCoin?.();
+          } else {
+            this.mpCasinoLockedBet = null;
+          }
+
+          const remainingSec = Math.max(1.5, (round.spinEndTime - now) / 1000);
+          this.isRustWheelSpinning = true;
+          const resPill = document.getElementById('rust-result-display');
+          if (resPill) resPill.classList.add('hidden');
+          if (this.rustWheelPhysics) {
+            this.rustWheelPhysics.spin(round.rustTargetIndex, remainingSec);
+          }
+          this.setGamblerDialogue("돌아간다냥! 과연 이번엔 몇 번에 멈출까냥?! 행운을 빈다냥! 🎡✨");
+        } else if (this.currentGamblerView === 'roulette') {
+          const hasColor = !!this.selectedBetColor;
+          const hasWager = (this.selectedWagerType === 'fish' && this.selectedWagerFishId) ||
+                           (this.selectedWagerType === 'gold' && this.selectedWagerGold > 0);
+          if (hasColor && hasWager) {
+            this.mpCasinoLockedBet = {
+              game: 'roulette',
+              wagerType: this.selectedWagerType,
+              wagerFishId: this.selectedWagerFishId,
+              wagerGold: this.selectedWagerGold,
+              betColor: this.selectedBetColor
+            };
+            this.sound?.playCoin?.();
+          } else {
+            this.mpCasinoLockedBet = null;
+          }
+
+          this.isRouletteSpinning = true;
+          const resPill = document.getElementById('roulette-result-display');
+          if (resPill) resPill.classList.add('hidden');
+          if (this.roulettePhysics) {
+            this.roulettePhysics.spin(round.rouletteTargetNumber);
+          }
+          this.setGamblerDialogue("구슬이 구른다냥! 과연 행운의 색상은 어디일까냥?! 🎲✨");
+        }
+      }
+
+      if (this.currentGamblerView === 'rust') {
+        const btnSpin = document.getElementById('btn-spin-rust-wheel');
+        if (btnSpin) {
+          btnSpin.disabled = true;
+          btnSpin.innerHTML = '🎡 [바퀴 회전 중...] 베팅 마감! 결과를 기다리라냥!';
+          btnSpin.style.background = 'linear-gradient(135deg, #475569, #334155)';
+          btnSpin.style.color = '#94a3b8';
+        }
+      } else if (this.currentGamblerView === 'roulette') {
+        const btnSpinRoulette = document.getElementById('btn-spin-roulette');
+        if (btnSpinRoulette) {
+          btnSpinRoulette.disabled = true;
+          btnSpinRoulette.innerHTML = '🎲 [룰렛 회전 중...] 베팅 마감! 결과를 기다리라냥!';
+          btnSpinRoulette.style.background = 'linear-gradient(135deg, #475569, #334155)';
+          btnSpinRoulette.style.color = '#94a3b8';
+        }
+      }
+    } else if (now >= round.spinEndTime && now < round.resultEndTime) {
+      // ===== PHASE 3: RESULT =====
+      const timeLeft = Math.max(0, Math.ceil((round.resultEndTime - now) / 1000));
+
+      if (this.mpCasinoPhase !== 'result') {
+        this.mpCasinoPhase = 'result';
+
+        if (this.currentGamblerView === 'rust') {
+          const targetSector = RUST_WHEEL_SECTORS[round.rustTargetIndex];
+          this.resolveMultiplayerRustResult(targetSector);
+        } else if (this.currentGamblerView === 'roulette') {
+          const targetNum = round.rouletteTargetNumber;
+          this.resolveMultiplayerRouletteResult({
+            number: targetNum,
+            color: getNumberColor(targetNum)
+          });
+        }
+      }
+
+      if (this.currentGamblerView === 'rust') {
+        const btnSpin = document.getElementById('btn-spin-rust-wheel');
+        if (btnSpin) {
+          btnSpin.disabled = true;
+          btnSpin.innerHTML = `👑 [${round.rustTargetNumber}번 당첨!] 다음 라운드 준비 중... (${timeLeft}초)`;
+          btnSpin.style.background = 'linear-gradient(135deg, #7c3aed, #9333ea)';
+          btnSpin.style.color = '#ffffff';
+        }
+      } else if (this.currentGamblerView === 'roulette') {
+        const btnSpinRoulette = document.getElementById('btn-spin-roulette');
+        if (btnSpinRoulette) {
+          btnSpinRoulette.disabled = true;
+          btnSpinRoulette.innerHTML = `👑 [${round.rouletteTargetNumber}번 당첨!] 다음 라운드 준비 중... (${timeLeft}초)`;
+          btnSpinRoulette.style.background = 'linear-gradient(135deg, #7c3aed, #9333ea)';
+          btnSpinRoulette.style.color = '#ffffff';
+        }
+      }
+    }
+  }
+
+  resolveMultiplayerRustResult(sector) {
+    this.isRustWheelSpinning = false;
+
+    const resPill = document.getElementById('rust-result-display');
+    const numEl = document.getElementById('rust-result-num');
+    const multEl = document.getElementById('rust-result-mult');
+
+    if (resPill && numEl && multEl) {
+      numEl.innerText = sector.number;
+      multEl.innerText = `${sector.number}번 적중!`;
+      resPill.classList.remove('hidden');
+    }
+
+    const histList = document.getElementById('rust-history-list');
+    if (histList) {
+      const chip = document.createElement('span');
+      chip.className = `rust-hist-chip col-${sector.number}`;
+      chip.innerText = sector.number;
+      histList.prepend(chip);
+      while (histList.children.length > 7) {
+        histList.removeChild(histList.lastChild);
+      }
+    }
+
+    const lockedBet = this.mpCasinoLockedBet;
+    if (!lockedBet) {
+      this.setGamblerDialogue(`이번 라운드는 관전했냥? 다음 라운드엔 번호를 골라 대박을 노려보라냥! 😼`);
+      return;
+    }
+
+    let wagerOutcome = null;
+    if (lockedBet.wagerType === 'fish' && this.gamblingSystem) {
+      wagerOutcome = this.gamblingSystem.resolveRustFishWager(
+        lockedBet.wagerFishId,
+        lockedBet.rustBet,
+        sector.number
+      );
+    } else if (lockedBet.wagerType === 'gold' && this.gamblingSystem) {
+      wagerOutcome = this.gamblingSystem.resolveRustGoldWager(
+        lockedBet.wagerGold,
+        lockedBet.rustBet,
+        sector.number
+      );
+    }
+
+    if (wagerOutcome && wagerOutcome.success) {
+      if (wagerOutcome.isWin) {
+        this.sound?.playLevelUp?.();
+        if (lockedBet.wagerType === 'fish') {
+          this.hud?.showNotification?.(
+            `🐟 [물고기 환전 당첨!] 베팅한 '${wagerOutcome.fishName}'(가치: ${wagerOutcome.fishBaseValue.toLocaleString()}G)이(가) ${wagerOutcome.multiplier}배 골드로 환전되어 +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`,
+            '💰'
+          );
+          this.setGamblerDialogue(`싱싱한 '${wagerOutcome.fishName}'을(를) ${wagerOutcome.multiplier}배 골드(+${wagerOutcome.winGold.toLocaleString()} G)로 두둑하게 환전해줬다냥! 대박이다냥! 🪙✨`);
+          if (this.multiplayer) {
+            this.multiplayer.appendSystemChatMessage(`🎰 [도박장] ${this.multiplayer.playerName}님이 물고기 '${wagerOutcome.fishName}' 환전으로 +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`);
+          }
+        } else {
+          if (wagerOutcome.isJackpot) {
+            this.hud?.showNotification?.(
+              `👑 [20번 대박 잭팟!!] 20번 슬롯 적중! +${wagerOutcome.winGold.toLocaleString()} G 획득!! 🎉🎉`,
+              '✨'
+            );
+            this.setGamblerDialogue("👑 20번에 대박 잭팟이라니?! 대단한 행운의 집사 인정이다냥!! 크하하!! 🎉🎉");
+          } else {
+            this.hud?.showNotification?.(
+              `🎉 [행운의 바퀴 승리!] ${sector.number}번 적중! +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`,
+              '💰'
+            );
+            this.setGamblerDialogue("크하하! 훌륭한 촉이다냥! 당첨금 골드를 두둑이 챙겨가라냥! 🪙");
+          }
+          if (this.multiplayer) {
+            this.multiplayer.appendSystemChatMessage(`🎰 [도박장] ${this.multiplayer.playerName}님이 행운의 바퀴 ${sector.number}번 적중으로 +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`);
+          }
+        }
+      } else {
+        this.sound?.playSplash?.();
+        if (lockedBet.wagerType === 'fish') {
+          this.hud?.showNotification?.(
+            `😭 [물고기 도박 패배...] '${wagerOutcome.fishName}'을(를) 잃었습니다냥...`,
+            '💀'
+          );
+          this.setGamblerDialogue(`크크크... 아쉽게도 '${wagerOutcome.fishName}'은(는) 내 뱃속으로 들어갔다냥! 다음엔 꼭 골드로 환전해가라냥! 😼`);
+        } else {
+          this.hud?.showNotification?.(
+            `😭 [행운의 바퀴 낙첨...] 바퀴가 ${sector.number}번에 멈췄습니다냥...`,
+            '💀'
+          );
+          this.setGamblerDialogue("크크크... 아깝게 빗나갔다냥! 다음 바퀴에선 대박이 터질 수도 있다냥! 😼");
+        }
+      }
+    }
+
+    const gEl = document.getElementById('gambler-header-gold');
+    if (gEl && this.economy) {
+      gEl.innerText = this.economy.gold.toLocaleString() + ' G';
+    }
+
+    this.selectedWagerFishId = null;
+    this.selectedWagerGold = 0;
+    this.selectedWagerType = null;
+    this.selectedRustBet = null;
+    this.mpCasinoLockedBet = null;
+
+    document.querySelectorAll('.btn-rust-choice').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('.btn-gold-chip').forEach(b => b.classList.remove('selected'));
+    this.renderGamblerFishList();
+    this.updateRustWagerSummary();
+
+    if (this.pendingMorningClose) {
+      setTimeout(() => {
+        this.closeGamblerModalWithMorningNotice();
+        if (this.gamblingSystem && this.gamblingSystem.boat) {
+          this.gamblingSystem.boat.despawn();
+        }
+        this.pendingMorningClose = false;
+      }, 2400);
+    }
+  }
+
+  resolveMultiplayerRouletteResult(result) {
+    this.isRouletteSpinning = false;
+
+    const resPill = document.getElementById('roulette-result-display');
+    const numEl = document.getElementById('roulette-result-num');
+    const colEl = document.getElementById('roulette-result-color');
+
+    if (resPill && numEl && colEl) {
+      numEl.innerText = result.number;
+      colEl.innerText = result.color.toUpperCase();
+      colEl.className = `res-col ${result.color}`;
+      resPill.classList.remove('hidden');
+    }
+
+    const histList = document.getElementById('roulette-history-list');
+    if (histList) {
+      const chip = document.createElement('span');
+      chip.className = `history-chip ${result.color}`;
+      chip.innerText = result.number;
+      histList.prepend(chip);
+      while (histList.children.length > 7) {
+        histList.removeChild(histList.lastChild);
+      }
+    }
+
+    const lockedBet = this.mpCasinoLockedBet;
+    if (!lockedBet) {
+      this.setGamblerDialogue(`이번 라운드는 관전했냥? 다음 라운드엔 색상을 골라 대박을 노려보라냥! 😼`);
+      return;
+    }
+
+    let wagerOutcome = null;
+    if (lockedBet.wagerType === 'fish' && this.gamblingSystem) {
+      wagerOutcome = this.gamblingSystem.resolveFishWager(
+        lockedBet.wagerFishId,
+        lockedBet.betColor,
+        result
+      );
+    } else if (lockedBet.wagerType === 'gold' && this.gamblingSystem) {
+      wagerOutcome = this.gamblingSystem.resolveGoldWager(
+        lockedBet.wagerGold,
+        lockedBet.betColor,
+        result
+      );
+    }
+
+    if (wagerOutcome && wagerOutcome.success) {
+      if (wagerOutcome.isWin) {
+        this.sound?.playLevelUp?.();
+        if (lockedBet.wagerType === 'fish') {
+          this.hud?.showNotification?.(
+            `🐟 [물고기 환전 당첨!] 베팅한 '${wagerOutcome.fishName}'(가치: ${wagerOutcome.fishBaseValue.toLocaleString()}G)이(가) ${wagerOutcome.multiplier}배 골드로 환전되어 +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`,
+            '💰'
+          );
+          this.setGamblerDialogue(`싱싱한 '${wagerOutcome.fishName}'을(를) ${wagerOutcome.multiplier}배 골드(+${wagerOutcome.winGold.toLocaleString()} G)로 두둑하게 환전해줬다냥! 대박이다냥! 🪙✨`);
+          if (this.multiplayer) {
+            this.multiplayer.appendSystemChatMessage(`🎰 [도박장] ${this.multiplayer.playerName}님이 물고기 '${wagerOutcome.fishName}' 환전으로 +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`);
+          }
+        } else {
+          if (wagerOutcome.isJackpot) {
+            this.hud?.showNotification?.(
+              `👑 [30배 잭팟 대박!!] 초록색 0번 적중! +${wagerOutcome.winGold.toLocaleString()} G 획득!! 🎉🎉`,
+              '✨'
+            );
+            this.setGamblerDialogue("👑 30배 잭팟이라니?! 오늘 밤 이 배는 너의 것이다냥!! 크하하!! 🎉🎉");
+          } else {
+            this.hud?.showNotification?.(
+              `🎉 [도박 승리!] ${result.color.toUpperCase()} 적중! +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`,
+              '💰'
+            );
+            this.setGamblerDialogue("크하하! 대단한 솜씨다냥! 잭팟의 맛이 어떠냥? 황금빛 골드를 챙겨가라냥! 🪙");
+          }
+          if (this.multiplayer) {
+            this.multiplayer.appendSystemChatMessage(`🎰 [도박장] ${this.multiplayer.playerName}님이 룰렛 ${result.color.toUpperCase()} 적중으로 +${wagerOutcome.winGold.toLocaleString()} G 획득! 🪙`);
+          }
+        }
+      } else {
+        this.sound?.playSplash?.();
+        if (lockedBet.wagerType === 'fish') {
+          this.hud?.showNotification?.(
+            `😭 [물고기 도박 패배...] '${wagerOutcome.fishName}'을(를) 잃었습니다냥...`,
+            '💀'
+          );
+          this.setGamblerDialogue(`크크크... 아쉽게도 '${wagerOutcome.fishName}'은(는) 내 뱃속으로 들어갔다냥! 다음엔 꼭 골드로 환전해가라냥! 😼`);
+        } else {
+          this.hud?.showNotification?.(
+            `😭 [도박 패배...] ${result.color.toUpperCase()}번 ${result.number}에 안착하여 베팅을 잃었습니다냥...`,
+            '💀'
+          );
+          this.setGamblerDialogue("크크크... 도박판이 원래 그런 법이다냥! 다음엔 더 큰 물고기를 걸고 도전해보라냥! 😼");
+        }
+      }
+    }
+
+    const gEl = document.getElementById('gambler-header-gold');
+    if (gEl && this.economy) {
+      gEl.innerText = this.economy.gold.toLocaleString() + ' G';
+    }
+
+    this.selectedWagerFishId = null;
+    this.selectedWagerGold = 0;
+    this.selectedWagerType = null;
+    this.selectedBetColor = null;
+    this.mpCasinoLockedBet = null;
+
+    document.querySelectorAll('.btn-bet-choice').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('.btn-gold-chip').forEach(b => b.classList.remove('selected'));
+    this.renderGamblerFishList();
+    this.updateGamblerWagerSummary();
+
+    if (this.pendingMorningClose) {
+      setTimeout(() => {
+        this.closeGamblerModalWithMorningNotice();
+        if (this.gamblingSystem && this.gamblingSystem.boat) {
+          this.gamblingSystem.boat.despawn();
+        }
+        this.pendingMorningClose = false;
+      }, 2400);
+    }
   }
 
   initSoundModalEvents() {

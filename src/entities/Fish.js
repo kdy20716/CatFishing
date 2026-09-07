@@ -152,11 +152,21 @@ export class Fish {
 
     // Smooth multiplayer interpolation if targetPos is assigned from host
     if (this.targetPos) {
-      this.pos.x += (this.targetPos.x - this.pos.x) * 0.16;
-      this.pos.y += (this.targetPos.y - this.pos.y) * 0.16;
-      if (Math.hypot(this.targetPos.x - this.pos.x, this.targetPos.y - this.pos.y) < 2) {
+      const dist = Math.hypot(this.targetPos.x - this.pos.x, this.targetPos.y - this.pos.y);
+      if (dist > 120) {
+        // Snap immediately if large discrepancy
+        this.pos.x = this.targetPos.x;
+        this.pos.y = this.targetPos.y;
         this.targetPos = null;
+      } else {
+        const lerpFactor = Math.min(1.0, dt * 10.0);
+        this.pos.x += (this.targetPos.x - this.pos.x) * lerpFactor;
+        this.pos.y += (this.targetPos.y - this.pos.y) * lerpFactor;
+        if (dist < 2) {
+          this.targetPos = null;
+        }
       }
+      return;
     }
 
     this.wanderTimer -= dt;

@@ -13,6 +13,8 @@ export class Environment {
     this.season = 'spring';
     this.seasonSpeed = 1.0 / 7200; // 120 minutes full cycle (30 minutes per season) // Approx 1hr+ per full season cycle
 
+    this.isGuestMode = false; // When true (guest in multiplayer), strictly follows host's authoritative time/season
+
     this.waterSurfaceY = 0;
     this.animTime = 0;
     this.saveTimer = 0;
@@ -76,19 +78,30 @@ export class Environment {
     if (!data) return;
 
     if (typeof data.timeProgress === 'number' && !isNaN(data.timeProgress)) {
-      const targetProgress = (data.timeProgress + 1.0) % 1.0;
-      const diff = Math.abs(this.timeProgress - targetProgress);
-      // If large difference (initial join), snap immediately; otherwise smooth lerp
-      if (diff > 0.08 && diff < 0.92) {
+      const targetProgress = (data.timeProgress >= 0 && data.timeProgress <= 1)
+        ? data.timeProgress
+        : ((data.timeProgress % 1.0) + 1.0) % 1.0;
+      if (this.isGuestMode) {
+        // Strict host-authority snap for multiplayer guests
         this.timeProgress = targetProgress;
       } else {
-        this.timeProgress += (targetProgress - this.timeProgress) * 0.25;
+        const diff = Math.abs(this.timeProgress - targetProgress);
+        // If large difference (initial join), snap immediately; otherwise smooth lerp
+        if (diff > 0.08 && diff < 0.92) {
+          this.timeProgress = targetProgress;
+        } else {
+          this.timeProgress += (targetProgress - this.timeProgress) * 0.25;
+        }
+        this.timeProgress = (this.timeProgress + 1.0) % 1.0;
       }
-      this.timeProgress = (this.timeProgress + 1.0) % 1.0;
 
-      if (this.timeProgress < 0.38) this.timeOfDay = 'day';
-      else if (this.timeProgress < 0.65) this.timeOfDay = 'sunset';
-      else this.timeOfDay = 'night';
+      if (data.timeOfDay) {
+        this.timeOfDay = data.timeOfDay;
+      } else {
+        if (this.timeProgress < 0.38) this.timeOfDay = 'day';
+        else if (this.timeProgress < 0.65) this.timeOfDay = 'sunset';
+        else this.timeOfDay = 'night';
+      }
     }
 
     if (data.timeOfDay && data.timeOfDay !== this.timeOfDay) {

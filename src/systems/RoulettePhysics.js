@@ -166,7 +166,12 @@ export class RoulettePhysics {
       // Settling condition: speed synchronized with wheel and radial velocity low
       if (Math.abs(speedDiff) < 0.65 && Math.abs(this.ballRadialSpeed) < 6) {
         this.ballState = 'SETTLED';
-        this.settledPocketIndex = fretIndex % this.numPockets;
+        if (this.predeterminedSlot !== null && this.predeterminedSlot !== undefined) {
+          const pIdx = ROULETTE_NUMBERS.indexOf(this.predeterminedSlot);
+          this.settledPocketIndex = (pIdx !== -1) ? pIdx : (fretIndex % this.numPockets);
+        } else {
+          this.settledPocketIndex = fretIndex % this.numPockets;
+        }
         this.settledOffsetAngle = (this.settledPocketIndex + 0.5) * this.pocketAngleStep;
         this.ballRadius = this.pocketRadius;
 

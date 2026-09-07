@@ -1,23 +1,23 @@
 /**
  * Master Game Controller & Loop
  */
-import { Vector2 } from './engine/Vector.js?v=7.9.0';
-import { Camera } from './engine/Camera.js?v=7.9.0';
-import { Input } from './engine/Input.js?v=7.9.0';
-import { SoundEngine } from './audio.js?v=7.9.0';
-import { Economy } from './systems/Economy.js?v=7.9.0';
-import { Encyclopedia, FISH_SPECIES } from './systems/Encyclopedia.js?v=7.9.0';
-import { Environment } from './systems/Environment.js?v=7.9.0';
-import { Aquarium } from './systems/Aquarium.js?v=7.9.0';
-import { Cat } from './entities/Cat.js?v=7.9.0';
-import { Rod } from './entities/Rod.js?v=7.9.0';
-import { Fish } from './entities/Fish.js?v=7.9.0';
-import { HUD } from './ui/HUD.js?v=7.9.0';
-import { Modals } from './ui/Modals.js?v=7.9.0';
-import { CloudSave } from './systems/CloudSave.js?v=7.9.0';
-import { Multiplayer } from './systems/Multiplayer.js?v=7.9.0';
-import { StarCatchMinigame } from './systems/StarCatchMinigame.js?v=7.9.0';
-import { GamblingSystem } from './systems/GamblingSystem.js?v=8.0.0';
+import { Vector2 } from './engine/Vector.js?v=8.1.0';
+import { Camera } from './engine/Camera.js?v=8.1.0';
+import { Input } from './engine/Input.js?v=8.1.0';
+import { SoundEngine } from './audio.js?v=8.1.0';
+import { Economy } from './systems/Economy.js?v=8.1.0';
+import { Encyclopedia, FISH_SPECIES } from './systems/Encyclopedia.js?v=8.1.0';
+import { Environment } from './systems/Environment.js?v=8.3.1';
+import { Aquarium } from './systems/Aquarium.js?v=8.1.0';
+import { Cat } from './entities/Cat.js?v=8.1.0';
+import { Rod } from './entities/Rod.js?v=8.1.0';
+import { Fish } from './entities/Fish.js?v=8.3.1';
+import { HUD } from './ui/HUD.js?v=8.3.0';
+import { Modals } from './ui/Modals.js?v=8.3.0';
+import { CloudSave } from './systems/CloudSave.js?v=8.1.0';
+import { Multiplayer } from './systems/Multiplayer.js?v=8.3.1';
+import { StarCatchMinigame } from './systems/StarCatchMinigame.js?v=8.1.0';
+import { GamblingSystem } from './systems/GamblingSystem.js?v=8.3.1';
 
 class Game {
   constructor() {
@@ -36,6 +36,7 @@ class Game {
     // 🚢 Cruise Fast-Travel Splash State
     this.isCruiseTraveling = false;
 
+    window.gameInstance = this;
     this.init();
   }
 
@@ -58,7 +59,17 @@ class Game {
     this.multiplayer = new Multiplayer(this.economy, this.sound, this.hud, this.cloudSave);
     this.modals = new Modals(this.economy, this.encyclopedia, this.aquarium, this.sound, this.hud, this.cloudSave);
     this.starCatchMinigame = new StarCatchMinigame();
-    this.gamblingSystem = new GamblingSystem(this.economy, this.sound, this.hud);
+    this.gamblingSystem = new GamblingSystem(this.economy, this.sound, this.hud, this.environment);
+    this.gamblingSystem.onBoatSpawnCallback = (boatPayload) => {
+      if (this.multiplayer && this.multiplayer.isConnected && this.multiplayer.isHost) {
+        this.multiplayer.broadcastGamblerBoat(boatPayload);
+      }
+    };
+    this.gamblingSystem.onBoatDespawnCallback = (boatPayload) => {
+      if (this.multiplayer && this.multiplayer.isConnected && this.multiplayer.isHost) {
+        this.multiplayer.broadcastGamblerBoat(boatPayload);
+      }
+    };
 
     this.hud.setRod(this.rod);
     this.hud.gamblingSystem = this.gamblingSystem;
@@ -91,9 +102,10 @@ class Game {
       // 1. Host exports ocean world state when creating room or periodic sync
       this.multiplayer.getOceanWorldState = (envOnly = false) => {
         const gamblerData = (this.gamblingSystem && this.gamblingSystem.boat) ? {
-          isActive: this.gamblingSystem.boat.isActive,
+          isActive: !!this.gamblingSystem.boat.isActive,
           x: Math.round(this.gamblingSystem.boat.pos.x),
-          remainingTime: Math.round(this.gamblingSystem.boat.remainingTime)
+          remainingTime: Math.round(this.gamblingSystem.boat.remainingTime),
+          isCheat: !!this.gamblingSystem.isCheatSpawn
         } : null;
 
         if (envOnly) {
@@ -129,16 +141,7 @@ class Game {
       // 2. Guest receives and loads Host's shared ocean fish population & atmosphere
       this.multiplayer.onSyncOceanWorld = (sharedFishList, worldData) => {
         if (worldData && worldData.gamblerBoat && this.gamblingSystem) {
-          if (worldData.gamblerBoat.isActive) {
-            if (!this.gamblingSystem.boat.isActive) {
-              this.gamblingSystem.boat.spawn(worldData.gamblerBoat.x, worldData.gamblerBoat.remainingTime);
-            } else {
-              this.gamblingSystem.boat.pos.x = worldData.gamblerBoat.x;
-              this.gamblingSystem.boat.remainingTime = worldData.gamblerBoat.remainingTime;
-            }
-          } else {
-            this.gamblingSystem.boat.despawn();
-          }
+          this.gamblingSystem.syncFromHostBoat(worldData.gamblerBoat);
         }
         if (Array.isArray(sharedFishList) && sharedFishList.length > 0) {
           if (this.fishList.length === 0) {
@@ -233,6 +236,13 @@ class Game {
       this.multiplayer.onRemoteFishSpawned = (fishData) => {
         if (fishData && !this.fishList.some(f => f.uid === fishData.uid)) {
           this.spawnSingleFish(false, fishData);
+        }
+      };
+
+      // 5. Guest receives authoritative gambler boat state from Host
+      this.multiplayer.onGamblerBoatSync = (boatData) => {
+        if (this.gamblingSystem && boatData) {
+          this.gamblingSystem.syncFromHostBoat(boatData);
         }
       };
     }
@@ -955,6 +965,26 @@ class Game {
     }
   }
 
+  /**
+   * 🏴‍☠️ Hidden Command Cheat: Summon Gambler Boat
+   * Triggered via chat command: /gamble or /도박
+   */
+  summonGamblerCheat() {
+    if (!this.gamblingSystem) return;
+    const spawnX = Math.round(this.cat.pos.x + 280);
+    this.gamblingSystem.triggerSpawn(spawnX, 600, true);
+    if (this.multiplayer && this.multiplayer.isConnected) {
+      this.multiplayer.broadcastGamblerBoat({
+        isActive: true,
+        x: spawnX,
+        remainingTime: 600,
+        isCheat: true
+      });
+    }
+    this.hud.showNotification('🏴‍☠️ [히든 커맨드 /gamble] 도박 어선냥이가 눈앞에 소환되었습니다냥! 🎲', '🎰');
+    if (this.sound) this.sound.playLevelUp();
+  }
+
   initMobileControls() {
     const btnMobileLandscape = document.getElementById('btn-mobile-landscape');
     const btnTopbarMobile = document.getElementById('btn-topbar-mobile');
@@ -1535,6 +1565,13 @@ class Game {
 
     // Maintain lively fish population (Host in multiplayer or Singleplayer spawns new fish)
     const isGuestInMultiplayer = (this.multiplayer && this.multiplayer.isConnected && !this.multiplayer.isHost);
+    if (this.gamblingSystem) {
+      this.gamblingSystem.isGuestMode = isGuestInMultiplayer;
+    }
+    if (this.environment) {
+      this.environment.isGuestMode = isGuestInMultiplayer;
+    }
+
     if (!isGuestInMultiplayer) {
       while (this.fishList.length < this.maxFishCount) {
         this.spawnSingleFish();
@@ -1632,7 +1669,9 @@ class Game {
     const localPlayerName = this.cloudSave?.currentUser?.displayName 
       || localStorage.getItem('cozy_cat_player_nickname') 
       || (this.multiplayer ? this.multiplayer.playerName : '냥이 집사');
-    this.cat.draw(this.ctx, showMyNametag ? localPlayerName : null);
+    const isRoomHost = (this.multiplayer && this.multiplayer.isConnected && this.multiplayer.isHost);
+    const displayLocalName = isRoomHost ? `👑 [방장] ${localPlayerName}` : localPlayerName;
+    this.cat.draw(this.ctx, showMyNametag ? displayLocalName : null);
 
     // 8. Draw Local Fishing Line, Bobber & Hook
     this.rod.draw(this.ctx, this.cat);

@@ -4547,7 +4547,7 @@ body.in-aquarium .mobile-action-btn {
   flex-direction: column;
   gap: 6px;
   box-shadow: none;
-  z-index: 25;
+  z-index: 150 !important;
   pointer-events: auto;
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -4673,6 +4673,36 @@ body.in-aquarium .mobile-action-btn {
 
 .btn-chat-send:hover {
   background: #7dd3fc;
+}
+
+/* 💬 Modal Open State: Chat stays unblurred, visible, and fully interactive above modal backdrop */
+body.modal-open .ingame-chat-container,
+body:has(.modal-backdrop.visible) .ingame-chat-container {
+  background: rgba(15, 23, 42, 0.82) !important;
+  backdrop-filter: none !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+  padding: 8px !important;
+}
+
+body.modal-open .ingame-chat-container .chat-messages,
+body:has(.modal-backdrop.visible) .ingame-chat-container .chat-messages {
+  max-height: 120px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+body.modal-open .ingame-chat-container .chat-input,
+body:has(.modal-backdrop.visible) .ingame-chat-container .chat-input {
+  opacity: 0.95 !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(56, 189, 248, 0.5) !important;
+}
+
+body.modal-open .ingame-chat-container .btn-chat-send,
+body:has(.modal-backdrop.visible) .ingame-chat-container .btn-chat-send {
+  opacity: 1 !important;
+  pointer-events: auto !important;
 }
 
 .hidden {
@@ -7528,6 +7558,7 @@ body.in-aquarium .mobile-action-btn {
     box-shadow: 0 1px 0 #0369a1 !important;
   }
 }
+}
 
 /* 5. Portrait Mode Game Layout & Controls Optimization (세로 모드 플레이 최적화) */
 @media (max-width: 920px) and (orientation: portrait) {
@@ -7715,7 +7746,8 @@ body.in-aquarium .mobile-action-btn {
   .multi-window,
   .pause-window,
   .sound-window,
-  .aqua-manage-window {
+  .aqua-manage-window,
+  .gambler-window {
     width: 96vw !important;
     max-width: 96vw !important;
     height: 94vh !important;
@@ -7896,69 +7928,97 @@ body.in-aquarium .mobile-action-btn {
 }
 
 /* =========================================================
-   🏴‍☠️ Gambler Pirate Boat & Casino Roulette Styles
+   🏴‍☠️ Gambler Pirate Boat & Casino Styles (Clean Typography & Mobile Optimized)
    ========================================================= */
 
-/* Gambler Boat Distance Pill Indicator */
+/* Gambler Boat Distance Pill Indicator (Screen compass) */
 .gambler-distance-pill {
-  position: absolute;
-  top: 130px;
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: linear-gradient(135deg, rgba(69, 10, 10, 0.96), rgba(24, 24, 27, 0.96));
-  border: 2px solid #ef4444;
-  border-left: none;
-  border-radius: 0 20px 20px 0;
-  padding: 6px 14px 6px 10px;
-  color: #fef08a;
-  font-family: var(--font-cute);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.5), inset 0 0 8px rgba(239, 68, 68, 0.3);
-  z-index: 20;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  animation: gambler-pulse 2s infinite alternate;
+  position: fixed !important;
+  top: 74px !important;
+  right: 20px !important;
+  left: auto !important;
+  width: auto !important;
+  max-width: max-content !important;
+  height: auto !important;
+  z-index: 120 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: linear-gradient(135deg, rgba(24, 24, 27, 0.95) 0%, rgba(69, 10, 10, 0.95) 100%) !important;
+  border: 2px solid #f59e0b !important;
+  border-radius: 24px !important;
+  padding: 7px 16px !important;
+  color: #fef08a !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(245, 158, 11, 0.4) !important;
+  user-select: none !important;
+  white-space: nowrap !important;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  animation: gambler-pill-pulse 2s infinite alternate ease-in-out !important;
 }
 
 .gambler-distance-pill:hover {
-  transform: translateX(4px) scale(1.05);
-  box-shadow: 0 6px 22px rgba(239, 68, 68, 0.7);
+  transform: scale(1.05) translateY(-2px);
+  border-color: #fbbf24;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7), 0 0 20px rgba(251, 191, 36, 0.7);
 }
 
-@keyframes gambler-pulse {
-  0% { box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4); }
-  100% { box-shadow: 0 4px 24px rgba(245, 158, 11, 0.7); border-color: #f59e0b; }
+.gambler-distance-pill.hidden {
+  display: none !important;
+}
+
+@keyframes gambler-pill-pulse {
+  0% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), 0 0 8px rgba(239, 68, 68, 0.4); }
+  100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), 0 0 18px rgba(245, 158, 11, 0.7); }
 }
 
 .gambler-dist-arrow {
   font-size: 14px;
-  animation: arrow-bounce 0.8s infinite alternate;
+  animation: bounce-arrow 1s infinite alternate ease-in-out;
 }
 
-/* Gambler Modal Window (Luxurious Pirate Casino Theme) */
+@keyframes bounce-arrow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-3px); }
+}
+
+/* =========================================================
+   🎰 Luxury Pirate Casino Den Modal Window (.gambler-window)
+   ========================================================= */
 .gambler-window {
-  max-width: 960px;
-  width: 95%;
-  background: linear-gradient(180deg, #18181b 0%, #09090b 100%);
-  border: 4px solid #b91c1c;
-  border-radius: 22px;
-  box-shadow: 0 0 45px rgba(220, 38, 38, 0.55), 0 25px 60px rgba(0, 0, 0, 0.85);
-  color: #f8fafc;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  max-width: 1040px !important;
+  width: 95vw !important;
+  max-height: 90vh !important;
+  background: radial-gradient(circle at 50% 15%, #271010 0%, #130a0a 60%, #080404 100%) !important;
+  border: 3px solid #b91c1c !important;
+  border-radius: 20px !important;
+  box-shadow: 0 0 45px rgba(185, 28, 28, 0.5), 0 25px 70px rgba(0, 0, 0, 0.9) !important;
+  color: #f8fafc !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* All fonts in gambler modal are sharp & crisp */
+.gambler-window * {
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+}
+
+/* Casino Header */
 .gambler-header {
-  background: linear-gradient(90deg, #450a0a 0%, #1c1917 50%, #1e1b4b 100%);
-  border-bottom: 2.5px solid #7f1d1d;
-  padding: 12px 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  background: linear-gradient(90deg, #450a0a 0%, #1e1111 40%, #1e1b4b 100%) !important;
+  border-bottom: 2px solid #7f1d1d !important;
+  padding: 10px 20px !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-shrink: 0 !important;
 }
 
 .gambler-title-wrap {
@@ -7968,94 +8028,349 @@ body.in-aquarium .mobile-action-btn {
 }
 
 .gambler-header-icon {
-  font-size: 32px;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+  font-size: 28px;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,0.7));
 }
 
-.gambler-header h2 {
-  font-family: var(--font-cute);
-  font-size: 22px;
-  color: #fef08a;
-  margin: 0;
-  text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+.gambler-main-title {
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  color: #fef08a !important;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8) !important;
+  letter-spacing: -0.3px;
 }
 
 .gambler-header-sub {
-  font-size: 12px;
-  color: #fca5a5;
-  font-style: italic;
-  display: block;
-  margin-top: 2px;
+  font-size: 11.5px !important;
+  color: #fca5a5 !important;
+  display: block !important;
+  margin-top: 1px !important;
+  font-style: normal !important;
 }
 
 .gambler-header-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .gambler-gold-pill {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(15, 23, 42, 0.85);
   border: 1.5px solid #f59e0b;
   border-radius: 20px;
-  padding: 4px 14px;
-  font-size: 13px;
+  padding: 5px 14px;
+  font-size: 12.5px;
   color: #cbd5e1;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
 }
 
 .gambler-gold-pill strong {
   color: #fde047;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
-.gambler-main-layout {
+/* Casino Views Container */
+.gambler-view {
+  display: none;
+  width: 100%;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gambler-view.active {
+  display: flex;
+}
+
+/* 🎲 Casino Hub Screen Layout (좌측: 게임 2개 선택 / 우측: 도박냥이) */
+.gambler-hub-layout {
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 1fr 270px;
   gap: 16px;
-  padding: 18px;
-  max-height: 78vh;
+  padding: 16px 20px;
   overflow-y: auto;
+  flex: 1;
 }
 
-@media (max-width: 860px) {
-  .gambler-main-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Left Panel: Wager Selection Tabs */
-.gambler-wager-panel {
-  background: rgba(24, 24, 27, 0.9);
-  border: 2px solid #3f3f46;
-  border-radius: 16px;
-  padding: 14px;
+.gambler-hub-cards-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5);
+}
+
+.gambler-hub-title-box {
+  background: rgba(24, 15, 15, 0.9);
+  border: 1.5px solid #7f1d1d;
+  border-radius: 14px;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hub-badge {
+  display: inline-block;
+  align-self: flex-start;
+  background: #7f1d1d;
+  color: #fef08a;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.gambler-hub-title-box h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fef08a;
+  margin: 0;
+  letter-spacing: -0.3px;
+}
+
+.hub-sub {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.gambler-game-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.gambler-game-card {
+  background: linear-gradient(180deg, rgba(38, 22, 22, 0.95) 0%, rgba(20, 12, 12, 0.95) 100%);
+  border: 2px solid #572020;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.gambler-game-card:hover {
+  transform: translateY(-3px);
+  border-color: #f59e0b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), 0 0 18px rgba(245, 158, 11, 0.4);
+}
+
+.game-card-banner {
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.banner-roulette {
+  background: linear-gradient(90deg, #581010 0%, #2a1010 100%);
+}
+
+.banner-rust {
+  background: linear-gradient(90deg, #7c2d12 0%, #2a1510 100%);
+}
+
+.game-card-icon {
+  font-size: 26px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+.game-card-tag {
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 10px;
+  padding: 3px 8px;
+}
+
+.red-tag {
+  background: #991b1b;
+  color: #fef08a;
+  border: 1px solid #ef4444;
+}
+
+.gold-tag {
+  background: #854d0e;
+  color: #fef08a;
+  border: 1px solid #facc15;
+}
+
+.game-card-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.game-card-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.game-card-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.spec-pill {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #475569;
+  border-radius: 10px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.game-card-desc {
+  font-size: 11.5px;
+  color: #94a3b8;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.game-card-footer {
+  padding: 8px 14px 12px 14px;
+}
+
+.btn-play-game {
+  width: 100%;
+  padding: 9px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-roulette-play {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #7f1d1d;
+}
+
+.btn-roulette-play:hover {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  transform: translateY(-2px);
+}
+
+.btn-rust-play {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #7c2d12;
+}
+
+.btn-rust-play:hover {
+  background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+  transform: translateY(-2px);
+}
+
+/* ◀ Active Game Top Navigation Bar */
+.gambler-game-nav-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 7px 18px !important;
+  background: rgba(18, 10, 10, 0.95) !important;
+  border-bottom: 1.5px solid #572020 !important;
+  flex-shrink: 0 !important;
+}
+
+.btn-gambler-back {
+  background: rgba(35, 20, 20, 0.9) !important;
+  border: 1.5px solid #7f1d1d !important;
+  border-radius: 10px !important;
+  color: #fef08a !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  padding: 5px 12px !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  transition: all 0.15s ease !important;
+}
+
+.btn-gambler-back:hover {
+  background: #450a0a !important;
+  border-color: #f59e0b !important;
+  transform: translateX(-2px) !important;
+}
+
+.gambler-active-game-title {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #fde047 !important;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8) !important;
+}
+
+.nav-spacer {
+  width: 100px;
+}
+
+/* 3-Column Luxury Casino Den Layout */
+.gambler-main-layout {
+  display: grid !important;
+  grid-template-columns: 260px 1fr 240px !important;
+  gap: 12px !important;
+  padding: 12px 18px !important;
+  overflow-y: auto !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+}
+
+/* Column 1: Left Wager Selection Panel */
+.gambler-wager-panel {
+  background: rgba(24, 18, 18, 0.85);
+  border: 2px solid #572020;
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.6);
+  min-height: 0;
+}
+
+.gambler-panel-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fef08a;
+  text-align: center;
+  padding-bottom: 5px;
+  border-bottom: 1.5px dashed #7f1d1d;
+  letter-spacing: -0.2px;
 }
 
 .gambler-tab-bar {
   display: flex;
-  gap: 8px;
-  border-bottom: 2px solid #3f3f46;
-  padding-bottom: 10px;
+  gap: 6px;
 }
 
 .gambler-tab-btn {
   flex: 1;
-  background: #27272a;
-  border: 1.5px solid #52525b;
-  border-radius: 10px;
-  color: #cbd5e1;
-  padding: 8px 6px;
-  font-family: var(--font-cute);
-  font-size: 13.5px;
+  background: #271414;
+  border: 1.5px solid #572020;
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 12px;
   font-weight: 700;
+  color: #cbd5e1;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -8064,13 +8379,14 @@ body.in-aquarium .mobile-action-btn {
   background: linear-gradient(180deg, #991b1b, #7f1d1d);
   border-color: #ef4444;
   color: #fef08a;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
 }
 
 .gambler-tab-pane {
   display: none;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
 }
 
 .gambler-tab-pane.active {
@@ -8078,7 +8394,7 @@ body.in-aquarium .mobile-action-btn {
 }
 
 .pane-tip {
-  font-size: 11.5px;
+  font-size: 11px;
   color: #94a3b8;
   font-weight: 600;
 }
@@ -8086,98 +8402,88 @@ body.in-aquarium .mobile-action-btn {
 .gambler-fish-scroll {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 280px;
+  gap: 6px;
+  max-height: 260px;
   overflow-y: auto;
   padding-right: 4px;
 }
 
 .gambler-fish-card {
+  background: rgba(30, 20, 20, 0.9);
+  border: 1.5px solid #572020;
+  border-radius: 10px;
+  padding: 6px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(39, 39, 42, 0.85);
-  border: 2px solid #52525b;
-  border-radius: 12px;
-  padding: 8px 12px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .gambler-fish-card:hover {
-  background: rgba(63, 63, 70, 0.95);
   border-color: #f59e0b;
-  transform: translateY(-2px);
+  background: rgba(50, 25, 25, 0.95);
 }
 
 .gambler-fish-card.selected {
-  background: linear-gradient(90deg, rgba(153, 27, 27, 0.85), rgba(127, 29, 29, 0.85));
-  border-color: #ef4444;
-  box-shadow: 0 0 14px rgba(239, 68, 68, 0.6);
-  transform: scale(1.02);
+  border-color: #facc15;
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.9) 0%, rgba(153, 27, 27, 0.9) 100%);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.4);
 }
 
 .gambler-fish-info {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.gambler-fish-thumb {
-  width: 48px;
-  height: 32px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.6);
+  gap: 6px;
 }
 
 .gambler-fish-name {
-  font-weight: 800;
-  font-size: 13px;
-  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .gambler-fish-sub {
-  font-size: 11px;
+  font-size: 10px;
   color: #94a3b8;
 }
 
 .gambler-fish-val {
+  font-size: 11.5px;
   font-weight: 800;
-  color: #fbbf24;
-  font-size: 13.5px;
+  color: #facc15;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Gold Chips Grid */
 .gold-bet-chips-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 6px;
 }
 
 .btn-gold-chip {
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  border: 2px solid #475569;
+  background: linear-gradient(180deg, #271414 0%, #1a0d0d 100%);
+  border: 1.5px solid #78350f;
   border-radius: 10px;
+  padding: 8px 6px;
   color: #fef08a;
-  padding: 10px 8px;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 2px 0 #451a03;
   transition: all 0.15s ease;
-  box-shadow: 0 3px 0 #0f172a;
 }
 
 .btn-gold-chip:hover {
+  transform: translateY(-1px);
   border-color: #fbbf24;
-  transform: translateY(-2px);
-  box-shadow: 0 5px 0 #0f172a;
 }
 
 .btn-gold-chip.selected {
-  background: linear-gradient(180deg, #854d0e 0%, #713f12 100%);
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
   border-color: #fde047;
-  box-shadow: 0 0 14px rgba(253, 224, 71, 0.6);
-  transform: scale(1.03);
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.5);
 }
 
 .btn-all-in {
@@ -8189,8 +8495,8 @@ body.in-aquarium .mobile-action-btn {
 
 .custom-gold-input-row {
   display: flex;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 5px;
+  margin-top: 4px;
 }
 
 .custom-gold-input-row input {
@@ -8198,48 +8504,40 @@ body.in-aquarium .mobile-action-btn {
   background: #18181b;
   border: 1.5px solid #52525b;
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 6px 8px;
   color: #fde047;
   font-weight: 700;
-  font-size: 13px;
-}
-
-.custom-gold-input-row input:focus {
-  outline: none;
-  border-color: #fbbf24;
+  font-size: 12px;
 }
 
 .btn-apply-gold {
-  background: #334155;
-  border: 1.5px solid #64748b;
+  background: #7f1d1d;
+  border: 1.5px solid #ef4444;
   border-radius: 8px;
-  color: #f8fafc;
+  color: #fef08a;
   font-weight: 700;
-  padding: 0 14px;
+  font-size: 11.5px;
+  padding: 0 10px;
   cursor: pointer;
 }
 
-.btn-apply-gold:hover {
-  background: #475569;
-}
-
-/* Right Panel: 3D Roulette & Felt */
-.gambler-roulette-panel {
+/* Center Panel: Roulette & Wheel Area */
+.gambler-center-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 /* History Bar */
 .roulette-history-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: rgba(0, 0, 0, 0.5);
   border: 1px solid #3f3f46;
-  border-radius: 20px;
-  padding: 4px 12px;
+  border-radius: 16px;
+  padding: 3px 10px;
   font-size: 11px;
 }
 
@@ -8250,17 +8548,17 @@ body.in-aquarium .mobile-action-btn {
 
 .history-chips {
   display: flex;
-  gap: 5px;
+  gap: 4px;
 }
 
 .history-chip {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   color: #fff;
 }
@@ -8269,78 +8567,83 @@ body.in-aquarium .mobile-action-btn {
 .history-chip.black { background: #18181b; border: 1px solid #52525b; }
 .history-chip.green { background: #059669; }
 
-/* Canvas Wheel */
-.roulette-canvas-wrapper {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 350px;
-  height: 350px;
+/* Canvases: Compact 280px on desktop so everything fits vertically! */
+.roulette-canvas-wrapper,
+.rust-canvas-wrapper {
+  position: relative !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 280px !important;
+  height: 280px !important;
+  margin: 0 auto !important;
 }
 
-#roulette-wheel-canvas {
-  width: 350px;
-  height: 350px;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.8));
+#roulette-wheel-canvas,
+#rust-wheel-canvas {
+  width: 280px !important;
+  height: 280px !important;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.85)) !important;
 }
 
 .roulette-result-pill {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate(-50%, -50%);
   background: rgba(15, 23, 42, 0.96);
-  border: 3px solid #fbbf24;
-  border-radius: 30px;
-  padding: 8px 20px;
+  border: 2.5px solid #fbbf24;
+  border-radius: 24px;
+  padding: 6px 16px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 900;
-  box-shadow: 0 0 25px rgba(251, 191, 36, 0.7);
-  animation: result-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  gap: 8px;
+  font-weight: 800;
+  box-shadow: 0 0 25px rgba(251, 191, 36, 0.8);
   z-index: 10;
 }
 
 .res-num {
-  font-size: 22px;
+  font-size: 20px;
   color: #ffffff;
+  font-weight: 900;
 }
 
 .res-col {
-  font-size: 14px;
-  letter-spacing: 1px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  font-weight: 800;
 }
 
 .res-col.green { color: #10b981; }
 .res-col.red { color: #ef4444; }
 .res-col.black { color: #cbd5e1; }
+.res-col.gold { color: #fbbf24; }
 
-/* Betting Felt Table */
+/* Betting Felt & Tables */
 .gambler-betting-table {
   width: 100%;
-  background: rgba(15, 23, 42, 0.85);
-  border: 2px solid #334155;
-  border-radius: 16px;
-  padding: 14px;
+  background: rgba(20, 12, 12, 0.9);
+  border: 2px solid #572020;
+  border-radius: 14px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6);
+  gap: 7px;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.7);
 }
 
 .bet-prompt-text {
-  font-size: 13px;
-  color: #cbd5e1;
+  font-size: 11.5px;
+  color: #fca5a5;
   text-align: center;
   font-weight: 700;
 }
 
 .bet-buttons-row {
   display: grid;
-  grid-template-columns: 1fr 1.3fr 1fr;
-  gap: 8px;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 6px;
 }
 
 .btn-bet-choice {
@@ -8348,13 +8651,12 @@ body.in-aquarium .mobile-action-btn {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px 6px;
-  border-radius: 12px;
+  padding: 8px 4px;
+  border-radius: 10px;
   border: 2px solid transparent;
   cursor: pointer;
   transition: all 0.15s ease;
-  font-family: var(--font-main);
-  box-shadow: 0 3px 0 rgba(0,0,0,0.4);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.5);
 }
 
 .btn-bet-choice.bet-red {
@@ -8382,72 +8684,163 @@ body.in-aquarium .mobile-action-btn {
 
 .btn-bet-choice.selected {
   outline: 3px solid #fef08a;
-  box-shadow: 0 0 18px rgba(254, 240, 138, 0.8);
-  transform: scale(1.04);
+  box-shadow: 0 0 16px rgba(254, 240, 138, 0.85);
+  transform: scale(1.03);
 }
 
 .bet-name {
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .bet-payout {
-  font-size: 11px;
+  font-size: 9.5px;
   opacity: 0.95;
-  margin-top: 3px;
-  font-weight: 600;
+  margin-top: 2px;
+  font-weight: 700;
 }
 
+/* Rust 5-Choice Betting Board */
+.rust-bet-buttons-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.btn-rust-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.5);
+}
+
+.btn-rust-choice.choice-1 {
+  background: linear-gradient(180deg, #ca8a04 0%, #854d0e 100%);
+  border-color: #facc15;
+  color: #1e1b4b;
+}
+
+.btn-rust-choice.choice-3 {
+  background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+  border-color: #22c55e;
+  color: #ffffff;
+}
+
+.btn-rust-choice.choice-5 {
+  background: linear-gradient(180deg, #0284c7 0%, #075985 100%);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.btn-rust-choice.choice-10 {
+  background: linear-gradient(180deg, #9333ea 0%, #581c87 100%);
+  border-color: #c084fc;
+  color: #ffffff;
+}
+
+.btn-rust-choice.choice-20 {
+  background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+  border-color: #ef4444;
+  color: #fef08a;
+}
+
+.btn-rust-choice:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.2);
+}
+
+.btn-rust-choice.selected {
+  outline: 3px solid #fef08a;
+  box-shadow: 0 0 16px rgba(254, 240, 138, 0.95);
+  transform: scale(1.04);
+}
+
+.rust-num {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.3px;
+}
+
+.rust-hist-chip {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.rust-hist-chip.col-1 { background: #eab308; color: #1e1b4b; }
+.rust-hist-chip.col-3 { background: #16a34a; color: #ffffff; }
+.rust-hist-chip.col-5 { background: #0284c7; color: #ffffff; }
+.rust-hist-chip.col-10 { background: #9333ea; color: #ffffff; }
+.rust-hist-chip.col-20 { background: #dc2626; color: #fef08a; }
+
+/* Wager Summary Card */
 .wager-summary-card {
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid #334155;
-  border-radius: 10px;
-  padding: 10px 14px;
+  background: rgba(10, 6, 6, 0.7);
+  border: 1px solid #451a1a;
+  border-radius: 8px;
+  padding: 6px 10px;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
+  gap: 4px;
   text-align: center;
 }
 
 .wager-col {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .wager-lbl {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: 9.5px;
+  font-weight: 600;
 }
 
 .highlight-choice {
   color: #fbbf24;
-  font-size: 13px;
+  font-size: 11.5px;
+  font-weight: 800;
 }
 
 .gold-payout {
   color: #4ade80;
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Spin Buttons */
 .btn-spin-roulette {
   background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
   color: #451a03;
   border: 2px solid #fbbf24;
-  border-radius: 14px;
-  padding: 14px 20px;
-  font-family: var(--font-cute);
-  font-size: 18px;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 16px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5);
+  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.4), 0 2px 0 #78350f;
   transition: all 0.15s ease;
+  letter-spacing: -0.3px;
 }
 
 .btn-spin-roulette:hover:not(:disabled) {
   background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(245, 158, 11, 0.7);
+  box-shadow: 0 5px 18px rgba(245, 158, 11, 0.6), 0 3px 0 #78350f;
 }
 
 .btn-spin-roulette:disabled {
@@ -8458,4 +8851,283 @@ body.in-aquarium .mobile-action-btn {
   box-shadow: none;
 }
 
+.btn-spin-rust {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%) !important;
+  border-color: #fb923c !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 12px rgba(234, 88, 12, 0.5), 0 2px 0 #7c2d12 !important;
+}
 
+.btn-spin-rust:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f97316 0%, #ea580c 100%) !important;
+  box-shadow: 0 5px 20px rgba(249, 115, 22, 0.7), 0 3px 0 #7c2d12 !important;
+}
+
+/* Column 3: Right Gambler Pirate Cat Showcase Panel */
+.gambler-npc-showcase-panel {
+  background: rgba(24, 18, 18, 0.85);
+  border: 2px solid #572020;
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.6);
+}
+
+.gambler-npc-frame {
+  position: relative;
+  width: 100%;
+  max-width: 160px;
+  aspect-ratio: 3/4;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid #d4af37;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), 0 0 16px rgba(212, 175, 55, 0.3);
+  background: #181111;
+}
+
+.gambler-npc-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gambler-npc-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fef08a;
+  white-space: nowrap;
+}
+
+.gambler-npc-speech {
+  background: rgba(30, 20, 20, 0.95);
+  border: 1.5px solid #7f1d1d;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #fef08a;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+}
+
+.speech-quote {
+  color: #f59e0b;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gambler-night-rule-card {
+  width: 100%;
+  background: rgba(15, 10, 10, 0.8);
+  border: 1.5px dashed #78350f;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rule-header {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rule-desc {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.rule-desc strong {
+  color: #fde047;
+}
+
+.rule-status-box {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+/* =========================================================
+   📱 Mobile & Tablet Responsiveness for Gambler Modal
+   ========================================================= */
+@media (max-width: 860px) {
+  .gambler-window {
+    width: 96vw !important;
+    max-height: 94vh !important;
+    border-radius: 16px !important;
+  }
+  
+  .gambler-header {
+    padding: 7px 12px !important;
+  }
+
+  .gambler-main-title {
+    font-size: 15px !important;
+  }
+
+  .gambler-header-sub {
+    display: none !important;
+  }
+
+  /* Hub Screen on Mobile */
+  .gambler-hub-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 8px 10px !important;
+    gap: 10px !important;
+  }
+
+  #gambler-hub-view .gambler-npc-showcase-panel {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 8px 12px !important;
+    gap: 10px !important;
+    order: 1 !important;
+  }
+
+  #gambler-hub-view .gambler-npc-frame {
+    width: 70px !important;
+    height: 90px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #gambler-hub-view .gambler-npc-badge {
+    display: none !important;
+  }
+
+  #gambler-hub-view .gambler-npc-speech {
+    font-size: 11px !important;
+    padding: 6px 8px !important;
+    flex: 1 !important;
+  }
+
+  #gambler-hub-view .gambler-night-rule-card {
+    display: none !important;
+  }
+
+  .gambler-hub-cards-panel {
+    order: 2 !important;
+  }
+
+  .gambler-game-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* Game View on Mobile */
+  .gambler-main-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 8px 10px !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+  }
+
+  /* Hide Cat panel inside active game on mobile to save vertical screen real-estate */
+  #gambler-game-view .gambler-npc-showcase-panel {
+    display: none !important;
+  }
+
+  /* Put Game Center (Wheel + Bets + Spin) FIRST */
+  .gambler-center-panel {
+    order: 1 !important;
+    width: 100% !important;
+  }
+
+  /* Put Wager selection SECOND */
+  .gambler-wager-panel {
+    order: 2 !important;
+    width: 100% !important;
+  }
+
+  .roulette-canvas-wrapper,
+  .rust-canvas-wrapper {
+    width: min(250px, 75vw) !important;
+    height: min(250px, 75vw) !important;
+  }
+
+  #roulette-wheel-canvas,
+  #rust-wheel-canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .rust-bet-buttons-row {
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 4px !important;
+  }
+
+  .btn-rust-choice {
+    min-height: 40px !important;
+    padding: 6px 2px !important;
+  }
+
+  .rust-num {
+    font-size: 18px !important;
+  }
+
+  .bet-buttons-row {
+    grid-template-columns: 1fr 1fr 1fr !important;
+    gap: 4px !important;
+  }
+
+  .btn-bet-choice {
+    padding: 6px 3px !important;
+  }
+
+  .bet-name {
+    font-size: 11px !important;
+  }
+
+  .bet-payout {
+    font-size: 8.5px !important;
+  }
+
+  .btn-spin-roulette {
+    padding: 9px 12px !important;
+    font-size: 14.5px !important;
+  }
+
+  .gambler-fish-scroll {
+    max-height: 180px !important;
+  }
+
+  .nav-spacer {
+    display: none !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .gambler-distance-pill {
+    top: 56px !important;
+    right: 10px !important;
+    padding: 5px 12px !important;
+    font-size: 11.5px !important;
+    gap: 5px !important;
+  }
+}

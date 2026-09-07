@@ -32,6 +32,7 @@ export class Multiplayer {
     this.playerName = '냥이_' + Math.floor(Math.random() * 900 + 100);
     this.isHost = false;
     this.isConnected = false;
+    this.roomHostId = null;
 
     this.otherPlayers = new Map(); // id -> { data, remoteCat, lastSeen, chatBubble }
     this.unsubscribeRoom = null;
@@ -49,7 +50,9 @@ export class Multiplayer {
     this.onSyncOceanWorld = null;    // (fishList, envData) => void
     this.onRemoteFishCaught = null;   // (event) => void
     this.onRemoteFishSpawned = null;  // (fishData) => void
-    this.getOceanWorldState = null;   // (envOnly) => { fishList, timeOfDay, timeProgress, season, seasonProgress }
+    this.getOceanWorldState = null;   // (envOnly) => { fishList, timeOfDay, timeProgress, season, seasonProgress, gamblerBoat }
+    this.onCasinoRoundSync = null;    // (roundData) => void
+    this.onGamblerBoatSync = null;    // (boatData) => void
 
     this.unsubscribeEvents = null;
     this.unsubscribeWorld = null;
@@ -120,6 +123,15 @@ export class Multiplayer {
         e.preventDefault();
         const text = chatInput.value.trim();
         if (text) {
+          if (text === '/gamble' || text === '/도박') {
+            if (window.gameInstance && typeof window.gameInstance.summonGamblerCheat === 'function') {
+              window.gameInstance.summonGamblerCheat();
+            }
+            this.appendSystemChatMessage('🏴‍☠️ [히든 커맨드 발동] 도박 어선냥이를 소환했습니다!');
+            chatInput.value = '';
+            chatInput.blur();
+            return;
+          }
           this.sendMessage(text);
           chatInput.value = '';
           chatInput.blur();
@@ -166,6 +178,7 @@ export class Multiplayer {
 
     this.roomId = cleanCode;
     this.isHost = true;
+    this.roomHostId = this.playerId;
     this.isConnected = true;
 
     // 🌊 Host: Export initial ocean fish state to share with guests
@@ -189,6 +202,9 @@ export class Multiplayer {
             fishList: worldData.fishList,
             timeOfDay: worldData.timeOfDay || 'day',
             timeProgress: worldData.timeProgress || 0,
+            season: worldData.season || 'spring',
+            seasonProgress: worldData.seasonProgress || 0,
+            gamblerBoat: worldData.gamblerBoat || null,
             hostId: this.playerId,
             hostName: this.playerName,
             updatedAt: serverTimestamp()
@@ -245,7 +261,8 @@ export class Multiplayer {
         if (roomSnap.exists()) {
           found = true;
           this.roomId = cleanCode;
-          this.isHost = (roomSnap.data().hostId === this.playerId);
+          this.roomHostId = roomSnap.data().hostId;
+          this.isHost = (this.roomHostId === this.playerId);
           this.isConnected = true;
 
           // 🌊 Guest: Fetch Host's shared ocean fish population & atmosphere
@@ -254,10 +271,8 @@ export class Multiplayer {
             const worldSnap = await getDoc(worldRef);
             if (worldSnap.exists()) {
               const sharedWorld = worldSnap.data();
-              if (sharedWorld && Array.isArray(sharedWorld.fishList) && sharedWorld.fishList.length > 0) {
-                if (typeof this.onSyncOceanWorld === 'function') {
-                  this.onSyncOceanWorld(sharedWorld.fishList, sharedWorld);
-                }
+              if (sharedWorld && typeof this.onSyncOceanWorld === 'function') {
+                this.onSyncOceanWorld(sharedWorld.fishList || [], sharedWorld);
               }
             }
           } catch (worldErr) {
@@ -352,24 +367,22 @@ export class Multiplayer {
         if (!pEntry) {
           // Create fake economy with dynamic skin, hat, rod & boat support
           const fakeEconomy = {
-            getCurrentBoat: () => {
-              return BOATS.find(b => b.id === pData.boatId) || BOATS[0] || { drawType: 'raft', speed: 80, maxTravelX: 1600 };
-            },
-            getCurrentRod: () => {
-              return RODS.find(r => r.id === pData.rodId) || RODS[0] || { color: '#faedcd' };
-            },
-            getCurrentCatSkin: () => {
-              const sId = pData.catSkinId || 'skin_orange';
-              return CAT_SKINS.find(s => s.id === sId) || CAT_SKINS[0];
-            },
-            getCurrentHat: () => {
-              const hId = pData.hatId || 'hat_none';
-              return HATS.find(h => h.id === hId) || HATS[0] || { drawType: 'none' };
-            },
             currentHatId: pData.hatId || 'hat_none',
             currentRodId: pData.rodId || 'rod_twig',
             currentBoatId: pData.boatId || 'boat_raft',
-            catSkinId: pData.catSkinId || 'skin_orange'
+            catSkinId: pData.catSkinId || 'skin_orange',
+            getCurrentBoat() {
+              return BOATS.find(b => b.id === this.currentBoatId) || BOATS[0] || { drawType: 'raft', speed: 80, maxTravelX: 1600 };
+            },
+            getCurrentRod() {
+              return RODS.find(r => r.id === this.currentRodId) || RODS[0] || { color: '#faedcd' };
+            },
+            getCurrentCatSkin() {
+              return CAT_SKINS.find(s => s.id === this.catSkinId) || CAT_SKINS[0];
+            },
+            getCurrentHat() {
+              return HATS.find(h => h.id === this.currentHatId) || HATS[0] || { drawType: 'none' };
+            }
           };
 
           const remoteCat = new Cat(fakeEconomy);
@@ -392,11 +405,17 @@ export class Multiplayer {
           pEntry.lastSeen = Date.now();
 
           // Update remote cat state
-          pEntry.remoteCat.economy.currentHatId = pData.hatId;
-          pEntry.remoteCat.economy.currentRodId = pData.rodId;
+          pEntry.remoteCat.economy.currentHatId = pData.hatId || 'hat_none';
+          pEntry.remoteCat.economy.currentRodId = pData.rodId || 'rod_twig';
+          pEntry.remoteCat.economy.currentBoatId = pData.boatId || 'boat_raft';
           pEntry.remoteCat.economy.catSkinId = pData.catSkinId || 'skin_orange';
           pEntry.remoteCat.state = pData.state || 'IDLE';
           pEntry.remoteCat.facing = pData.facing || 1;
+
+          // Sync master environment from host player state if present
+          if (pData.worldEnv && !this.isHost && typeof this.onSyncOceanWorld === 'function') {
+            this.onSyncOceanWorld(null, pData.worldEnv);
+          }
         }
       });
 
@@ -485,6 +504,14 @@ export class Multiplayer {
             if (pEntry && pEntry.remoteCat) {
               pEntry.remoteCat.triggerEmote(ev.emote);
             }
+          } else if (ev.type === 'CASINO_ROUND_SYNC') {
+            if (typeof this.onCasinoRoundSync === 'function' && ev.roundData) {
+              this.onCasinoRoundSync(ev.roundData);
+            }
+          } else if (ev.type === 'GAMBLER_BOAT_SYNC') {
+            if (typeof this.onGamblerBoatSync === 'function' && ev.boatData) {
+              this.onGamblerBoatSync(ev.boatData);
+            }
           }
         }
       });
@@ -499,10 +526,8 @@ export class Multiplayer {
         this.unsubscribeWorld = onSnapshot(worldDocRef, (snap) => {
           if (snap.exists()) {
             const worldData = snap.data();
-            if (worldData && Array.isArray(worldData.fishList)) {
-              if (typeof this.onSyncOceanWorld === 'function') {
-                this.onSyncOceanWorld(worldData.fishList, worldData);
-              }
+            if (worldData && typeof this.onSyncOceanWorld === 'function') {
+              this.onSyncOceanWorld(worldData.fishList || [], worldData);
             }
           }
         }, (err) => {
@@ -536,6 +561,7 @@ export class Multiplayer {
             timeProgress: worldData.timeProgress,
             season: worldData.season,
             seasonProgress: worldData.seasonProgress,
+            gamblerBoat: worldData.gamblerBoat,
             timestamp: Date.now()
           });
         }
@@ -552,8 +578,8 @@ export class Multiplayer {
         pEntry.remoteCat.triggerEmote(msg.emote);
       }
     } else if (msg.type === 'OCEAN_SYNC' && !this.isHost) {
-      if (typeof this.onSyncOceanWorld === 'function' && Array.isArray(msg.fishList)) {
-        this.onSyncOceanWorld(msg.fishList, msg);
+      if (typeof this.onSyncOceanWorld === 'function') {
+        this.onSyncOceanWorld(msg.fishList || [], msg);
       }
     } else if (msg.type === 'FISH_CAUGHT') {
       if (typeof this.onRemoteFishCaught === 'function') {
@@ -565,6 +591,14 @@ export class Multiplayer {
     } else if (msg.type === 'FISH_SPAWNED' && !this.isHost) {
       if (typeof this.onRemoteFishSpawned === 'function' && msg.fishData) {
         this.onRemoteFishSpawned(msg.fishData);
+      }
+    } else if (msg.type === 'GAMBLER_BOAT_SYNC') {
+      if (typeof this.onGamblerBoatSync === 'function' && msg.boatData) {
+        this.onGamblerBoatSync(msg.boatData);
+      }
+    } else if (msg.type === 'CASINO_ROUND_SYNC') {
+      if (typeof this.onCasinoRoundSync === 'function' && msg.roundData) {
+        this.onCasinoRoundSync(msg.roundData);
       }
     } else if (msg.type === 'PLAYER_STATE' && msg.playerData) {
       const pData = msg.playerData;
@@ -578,10 +612,22 @@ export class Multiplayer {
       let pEntry = this.otherPlayers.get(pData.id);
       if (!pEntry) {
         const fakeEconomy = {
-          getCurrentBoat: () => BOATS.find(b => b.id === pData.boatId) || BOATS[0] || { drawType: 'raft', speed: 80, maxTravelX: 1600 },
-          getCurrentRod: () => RODS.find(r => r.id === pData.rodId) || RODS[0] || { color: '#faedcd' },
-          getCurrentCatSkin: () => CAT_SKINS.find(s => s.id === (pData.catSkinId || 'skin_orange')) || CAT_SKINS[0],
-          getCurrentHat: () => HATS.find(h => h.id === (pData.hatId || 'hat_none')) || HATS[0] || { drawType: 'none' }
+          currentBoatId: pData.boatId || 'boat_raft',
+          currentRodId: pData.rodId || 'rod_twig',
+          catSkinId: pData.catSkinId || 'skin_orange',
+          currentHatId: pData.hatId || 'hat_none',
+          getCurrentBoat() {
+            return BOATS.find(b => b.id === this.currentBoatId) || BOATS[0] || { drawType: 'raft', speed: 80, maxTravelX: 1600 };
+          },
+          getCurrentRod() {
+            return RODS.find(r => r.id === this.currentRodId) || RODS[0] || { color: '#faedcd' };
+          },
+          getCurrentCatSkin() {
+            return CAT_SKINS.find(s => s.id === this.catSkinId) || CAT_SKINS[0];
+          },
+          getCurrentHat() {
+            return HATS.find(h => h.id === this.currentHatId) || HATS[0] || { drawType: 'none' };
+          }
         };
         const rCat = new Cat(fakeEconomy);
         rCat.pos.set(pData.x || 250, pData.y || 0);
@@ -599,6 +645,12 @@ export class Multiplayer {
         pEntry.targetX = pData.x || 250;
         pEntry.targetY = pData.y || 0;
         pEntry.lastSeen = Date.now();
+        pEntry.remoteCat.economy.currentBoatId = pData.boatId || 'boat_raft';
+        pEntry.remoteCat.economy.currentRodId = pData.rodId || 'rod_twig';
+        pEntry.remoteCat.economy.catSkinId = pData.catSkinId || 'skin_orange';
+        pEntry.remoteCat.economy.currentHatId = pData.hatId || 'hat_none';
+        pEntry.remoteCat.state = pData.state || 'IDLE';
+        pEntry.remoteCat.facing = pData.facing || 1;
       }
     }
   }
@@ -624,6 +676,56 @@ export class Multiplayer {
         const eventsRef = collection(db, 'cozy_fishing_rooms', this.roomId, 'events');
         await addDoc(eventsRef, { ...payload, createdAt: serverTimestamp() });
       } catch (e) {}
+    }
+  }
+
+  async broadcastCasinoRound(roundData) {
+    if (!this.isConnected || !this.roomId) return;
+    const payload = {
+      type: 'CASINO_ROUND_SYNC',
+      roomId: this.roomId,
+      senderId: this.playerId,
+      roundData: roundData,
+      timestamp: Date.now()
+    };
+
+    if (this.broadcastChannel) {
+      this.broadcastChannel.postMessage(payload);
+    }
+
+    const db = this.getDb();
+    if (db) {
+      try {
+        const eventsRef = collection(db, 'cozy_fishing_rooms', this.roomId, 'events');
+        await addDoc(eventsRef, { ...payload, createdAt: serverTimestamp() });
+      } catch (e) {
+        console.warn("Failed to broadcast casino round to firestore:", e);
+      }
+    }
+  }
+
+  async broadcastGamblerBoat(boatData) {
+    if (!this.isConnected || !this.roomId) return;
+    const payload = {
+      type: 'GAMBLER_BOAT_SYNC',
+      roomId: this.roomId,
+      senderId: this.playerId,
+      boatData: boatData,
+      timestamp: Date.now()
+    };
+
+    if (this.broadcastChannel) {
+      this.broadcastChannel.postMessage(payload);
+    }
+
+    const db = this.getDb();
+    if (db) {
+      try {
+        const eventsRef = collection(db, 'cozy_fishing_rooms', this.roomId, 'events');
+        await addDoc(eventsRef, { ...payload, createdAt: serverTimestamp() });
+      } catch (e) {
+        console.warn("Failed to broadcast gambler boat to firestore:", e);
+      }
     }
   }
 
@@ -838,6 +940,7 @@ export class Multiplayer {
               roomId: this.roomId,
               senderId: this.playerId,
               fishList: world.fishList,
+              gamblerBoat: world.gamblerBoat,
               timeOfDay: world.timeOfDay,
               timeProgress: world.timeProgress,
               season: world.season,
@@ -859,6 +962,7 @@ export class Multiplayer {
             const worldDocRef = doc(db, 'cozy_fishing_rooms', this.roomId, 'world', 'ocean');
             setDoc(worldDocRef, {
               fishList: world.fishList,
+              gamblerBoat: world.gamblerBoat || null,
               timeOfDay: world.timeOfDay || 'day',
               timeProgress: world.timeProgress || 0,
               season: world.season || 'spring',
@@ -942,7 +1046,8 @@ export class Multiplayer {
           timeOfDay: wEnv.timeOfDay,
           timeProgress: wEnv.timeProgress,
           season: wEnv.season,
-          seasonProgress: wEnv.seasonProgress
+          seasonProgress: wEnv.seasonProgress,
+          gamblerBoat: wEnv.gamblerBoat || null
         };
       }
     }
@@ -1078,28 +1183,31 @@ export class Multiplayer {
       const tagX = rCat.pos.x;
       const tagY = rCat.pos.y - 70;
 
+      const isRoomHost = (p.id === this.roomHostId || p.isHost);
+      const displayName = isRoomHost ? `👑 [방장] ${p.name}` : p.name;
+
       ctx.font = 'bold 12px "Pretendard", "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      const textWidth = ctx.measureText(p.name).width;
+      const textWidth = ctx.measureText(displayName).width;
 
       // Background Bubble
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.fillStyle = isRoomHost ? 'rgba(30, 27, 75, 0.88)' : 'rgba(15, 23, 42, 0.82)';
       ctx.beginPath();
       ctx.roundRect(tagX - (textWidth + 24) / 2, tagY - 14, textWidth + 24, 20, 10);
       ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isRoomHost ? '#fbbf24' : '#38bdf8';
+      ctx.lineWidth = isRoomHost ? 2 : 1.5;
       ctx.stroke();
 
-      // Online Friend Dot
-      ctx.fillStyle = '#10b981';
+      // Online Friend Dot (Golden for host, emerald for guest)
+      ctx.fillStyle = isRoomHost ? '#fbbf24' : '#10b981';
       ctx.beginPath();
       ctx.arc(tagX - textWidth / 2 - 3, tagY - 4, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Name Text
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(p.name, tagX + 5, tagY);
+      ctx.fillStyle = isRoomHost ? '#fef08a' : '#ffffff';
+      ctx.fillText(displayName, tagX + 5, tagY);
       ctx.restore();
 
       // Draw Chat Bubble if any
