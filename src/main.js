@@ -1678,6 +1678,9 @@ class Game {
 
     this.camera.restore(this.ctx);
 
+    // 8.5 Screen-Space Atmospheric Lighting, Color Grading & Soft Vignette
+    this.drawAtmosphericOverlay(this.ctx);
+
     // 9. Screen Space HUD: Boss Tracking Radar Arrow (for 📡 hat_radar)
     this.drawBossRadarArrow(this.ctx);
 
@@ -1691,6 +1694,43 @@ class Game {
         this.environment.waterSurfaceY
       );
     }
+  }
+
+  drawAtmosphericOverlay(ctx) {
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    if (!w || !h) return;
+
+    ctx.save();
+    const tod = this.environment?.timeOfDay || 'day';
+    const camY = this.camera?.pos?.y || 0;
+    const depthFactor = Math.max(0, Math.min(1, (camY - 400) / 3500));
+
+    // 1. Subtle Time-of-Day Atmospheric Tint
+    if (tod === 'sunset') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(255, 168, 92, 0.08)');
+      grad.addColorStop(0.5, 'rgba(244, 140, 95, 0.05)');
+      grad.addColorStop(1, 'rgba(45, 25, 70, 0.12)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    } else if (tod === 'night') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(15, 28, 60, 0.10)');
+      grad.addColorStop(1, 'rgba(5, 10, 28, 0.18)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 2. Soft Cozy Edge Vignette (slightly deeper in abyssal zones)
+    const vigAlpha = 0.16 + depthFactor * 0.24 + (tod === 'night' ? 0.08 : 0);
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.46, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, `rgba(4, 12, 28, ${vigAlpha.toFixed(3)})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.restore();
   }
 
   drawSonarEffect(ctx, bounds) {
