@@ -954,6 +954,48 @@ export class Environment {
       }
     }
 
+    // Cozy Harbor Fairy String Lights draped from cabin eaves to pier post!
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cabinX + 108, cabinY - 130);
+    ctx.quadraticCurveTo(175, -108, 226, -124);
+    ctx.stroke();
+    // Wooden light post on pier
+    ctx.strokeStyle = '#4a2810';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(226, -126); ctx.lineTo(226, -22);
+    ctx.stroke();
+    // Glowing warm string light bulbs
+    const bulbPts = [[142, -120], [164, -114], [186, -113], [208, -117]];
+    bulbPts.forEach(([bx, by], i) => {
+      const tw = 0.75 + 0.25 * Math.sin(this.animTime * 3.5 + i * 1.4);
+      if (isWarmLight) {
+        const bGlow = ctx.createRadialGradient(bx, by + 3, 1, bx, by + 3, 16);
+        bGlow.addColorStop(0, `rgba(254, 240, 138, ${0.7 * tw})`);
+        bGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = bGlow;
+        ctx.beginPath(); ctx.arc(bx, by + 3, 16, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = isWarmLight ? '#fef08a' : '#fde68a';
+      ctx.beginPath(); ctx.arc(bx, by + 3, 2.8, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Cozy Wooden Bait Barrel & Crate beside cabin
+    ctx.fillStyle = '#7f4f24';
+    ctx.strokeStyle = '#3b2110';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-132, -48, 20, 26, 4);
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-132, -41); ctx.lineTo(-112, -41);
+    ctx.moveTo(-132, -30); ctx.lineTo(-112, -30);
+    ctx.stroke();
+
     // Fish Drying Rack
     ctx.strokeStyle = '#6f3e1b';
     ctx.lineWidth = 2;
@@ -981,54 +1023,72 @@ export class Environment {
 
     const tailWiggle = Math.sin(this.animTime * 3.5) * 0.25;
 
-    ctx.strokeStyle = '#e76f51';
-    ctx.lineWidth = 5;
+    // Outlined swaying tail
     ctx.lineCap = 'round';
+    ctx.strokeStyle = '#4a2511';
+    ctx.lineWidth = 7.4;
     ctx.beginPath();
     ctx.moveTo(-10, -10);
     ctx.quadraticCurveTo(-22 + tailWiggle * 8, -20, -24, -30);
     ctx.stroke();
+    ctx.strokeStyle = '#e76f51';
+    ctx.lineWidth = 4.8;
+    ctx.stroke();
 
+    // Body (Cheese Tabby Plump Merchant with storybook outline)
     ctx.fillStyle = '#f4a261';
+    ctx.strokeStyle = '#4a2511';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(0, -15, 14, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -15, 14.5, 12.5, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
+    // Green Merchant Apron with Stitched Pocket
     ctx.fillStyle = '#2a9d8f';
     ctx.beginPath();
-    ctx.roundRect(-8, -20, 16, 16, 3);
+    ctx.roundRect(-8.5, -20, 17, 16, 3.5);
     ctx.fill();
-    ctx.strokeStyle = '#264653';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#164e63';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('💰', 0, -8);
 
+    // Head with outline
     ctx.fillStyle = '#f4a261';
+    ctx.strokeStyle = '#4a2511';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, -28, 12, 0, Math.PI * 2);
+    ctx.arc(0, -28, 12.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
+    // Ears
     ctx.beginPath();
     ctx.moveTo(-8, -36); ctx.lineTo(-12, -46); ctx.lineTo(-3, -39); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
     ctx.moveTo(3, -39); ctx.lineTo(12, -46); ctx.lineTo(8, -36); ctx.closePath();
-    ctx.fill();
+    ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = '#ffeaa7';
-    ctx.strokeStyle = '#d4a373';
+    // Shaded Straw Merchant Hat with Crimson Band
+    const hatGrad = ctx.createLinearGradient(0, -48, 0, -35);
+    hatGrad.addColorStop(0, '#fef9c3');
+    hatGrad.addColorStop(1, '#eab308');
+    ctx.fillStyle = hatGrad;
+    ctx.strokeStyle = '#854d0e';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(0, -37, 18, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    ctx.ellipse(0, -37, 19, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
     ctx.beginPath();
-    ctx.roundRect(-8, -46, 16, 10, 3);
-    ctx.fill();
-    ctx.stroke();
+    ctx.roundRect(-8.5, -47, 17, 11, [4, 4, 1, 1]);
+    ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e63946';
-    ctx.fillRect(-8, -39, 16, 3);
+    ctx.fillRect(-8.5, -40, 17, 3.2);
 
     ctx.strokeStyle = '#264653';
     ctx.lineWidth = 1.8;

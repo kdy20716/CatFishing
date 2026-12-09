@@ -516,8 +516,8 @@ export class Rod {
         });
         avgFacing = Math.sign(avgFacing) || 1;
 
-        // 🎯 Mini-game active vs Classic Reeling Mode
-        const isMinigameOn = (this.economy && this.economy.isMinigameEnabled !== false);
+        // 🎯 Classic Reeling Mode (Star Catch mini-game removed)
+        const isMinigameOn = false;
 
         if (isMinigameOn) {
           const reelPower = this.economy.getEffectiveReelSpeed();
@@ -742,33 +742,53 @@ export class Rod {
     ctx.stroke();
     ctx.restore();
 
-    // 3. Draw Bobber (Float)
+    // 3. Draw Glossy 3D-Shaded Bobber (Float) with Animated Concentric Ripples
     if (this.state === 'FISHING') {
       ctx.save();
       ctx.translate(this.bobberPos.x, this.bobberPos.y);
 
-      ctx.fillStyle = '#e63946';
+      // Animated expanding concentric water ripples
+      const rip = (Date.now() % 1400) / 1400;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - rip) * 0.55})`;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(0, -3, 6, Math.PI, 0, false);
-      ctx.fill();
-
-      ctx.fillStyle = '#f8f9fa';
-      ctx.beginPath();
-      ctx.arc(0, -3, 6, 0, Math.PI, false);
-      ctx.fill();
-
-      ctx.strokeStyle = '#212529';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -9);
-      ctx.lineTo(0, -3);
+      ctx.ellipse(0, 1, 8 + rip * 14, 2.2 + rip * 3.5, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-      ctx.lineWidth = 1;
+      // Top stem antenna
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2);
+      ctx.moveTo(0, -13); ctx.lineTo(0, -4);
       ctx.stroke();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(0, -13, 2, 0, Math.PI * 2); ctx.fill();
+
+      // Red top hemisphere & pearl-white bottom hemisphere with crisp border
+      const topGrad = ctx.createRadialGradient(-2, -6, 1, 0, -4, 7.5);
+      topGrad.addColorStop(0, '#ff6b6b');
+      topGrad.addColorStop(1, '#c1121f');
+      ctx.fillStyle = topGrad;
+      ctx.beginPath();
+      ctx.arc(0, -3.5, 7, Math.PI, 0, false);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, -3.5, 7, 0, Math.PI, false);
+      ctx.fill();
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, -3.5, 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Glossy specular catchlight on bobber
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(-2.5, -6, 2.2, 1.3, -0.4, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     }

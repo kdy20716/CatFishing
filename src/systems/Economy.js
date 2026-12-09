@@ -474,6 +474,24 @@ export const PASSIVE_UPGRADES = [
     priceMult: 1.70,
     icon: '🏺',
     description: '아쿠아리움 물고기 밥주기 시 생성되는 금화 보상을 레벨당 +25% 증가시킵니다.'
+  },
+  {
+    id: 'tug_power',
+    name: '줄다리기 근력 강화',
+    maxLevel: 15,
+    basePrice: 280,
+    priceMult: 1.72,
+    icon: '💪',
+    description: '보스·이로치 줄다리기 시 체력 소모 속도 +10% & 분노 상승 저항 +4% (레벨당)'
+  },
+  {
+    id: 'boss_exhaust_time',
+    name: '보스 탈진 시간 연장',
+    maxLevel: 15,
+    basePrice: 320,
+    priceMult: 1.75,
+    icon: '⏱️',
+    description: '보스·이로치 물고기의 힘이 풀린(탈진) 지속 시간을 레벨당 +0.8초 연장합니다.'
   }
 ];
 
@@ -1144,6 +1162,21 @@ export class Economy {
   getAquariumProsperityMultiplier() {
     // 🏺 아쿠아리움 밥주기 금화 보상 대폭 증가 (+Lv당 +25%)
     return 1 + (this.upgradeLevels.aquarium_prosperity || 0) * 0.25;
+  }
+
+  getTugPowerMultiplier() {
+    // 💪 줄다리기 근력 강화: 레벨당 체력 소모(탈진 도달) 속도 +10%
+    return 1 + (this.upgradeLevels.tug_power || 0) * 0.10;
+  }
+
+  getRageSuppressionFactor() {
+    // 💪 줄다리기 근력 강화: 레벨당 분노 상승 저항 +4% (최대 60% 감소)
+    return Math.max(0.4, 1 - (this.upgradeLevels.tug_power || 0) * 0.04);
+  }
+
+  getBossExhaustBonusSeconds() {
+    // ⏱️ 보스 탈진 시간 연장: 레벨당 탈진 시간 +0.8초
+    return (this.upgradeLevels.boss_exhaust_time || 0) * 0.8;
   }
 
   getBossChance() {

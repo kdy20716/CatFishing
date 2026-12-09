@@ -91,206 +91,254 @@ export class GamblerBoat {
     ctx.save();
     ctx.translate(this.pos.x, this.pos.y);
 
-    // 1. Water Red & Gold Underglow
-    const glowGrad = ctx.createRadialGradient(0, 10, 10, 0, 10, 90);
-    glowGrad.addColorStop(0, 'rgba(239, 68, 68, 0.45)');
+    // 1. Water Red & Gold Underglow + Shimmering Hull Reflection
+    const glowGrad = ctx.createRadialGradient(0, 12, 10, 0, 12, 105);
+    glowGrad.addColorStop(0, 'rgba(239, 68, 68, 0.48)');
     glowGrad.addColorStop(0.5, 'rgba(245, 158, 11, 0.25)');
     glowGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
     ctx.fillStyle = glowGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 12, 85, 24, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 14, 96, 26, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Pirate Wooden Hull (Dark Crimson & Mahogany)
-    ctx.fillStyle = '#450a0a';
+    // Waterline foam ripple
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-55, -2);
-    ctx.lineTo(55, -2);
-    ctx.lineTo(44, 20);
-    ctx.quadraticCurveTo(0, 26, -44, 20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 3;
+    ctx.ellipse(0, 21, 58 + Math.sin(this.animTime * 2.8) * 3, 4.5, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Hull Gold Trim & Planks
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-50, 4);
-    ctx.lineTo(50, 4);
-    ctx.moveTo(-44, 12);
-    ctx.lineTo(44, 12);
-    ctx.stroke();
-
-    // Skull & Dice Emblem on Hull
-    ctx.font = '13px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🎲', 0, 12);
-
-    // 3. Main Mast & Pirate Sail
+    // 2. Ornate Pirate Ship Hull (Shaded Mahogany, Bowsprit & Gold Railings)
+    // Bowsprit spear on left bow
     ctx.strokeStyle = '#78350f';
     ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(10, -65);
+    ctx.moveTo(-48, -4); ctx.lineTo(-78, -18);
     ctx.stroke();
 
-    // Cross beam
-    ctx.lineWidth = 2.5;
+    const hullGrad = ctx.createLinearGradient(0, -6, 0, 26);
+    hullGrad.addColorStop(0, '#7f1d1d');
+    hullGrad.addColorStop(0.5, '#450a0a');
+    hullGrad.addColorStop(1, '#1c0505');
+    ctx.fillStyle = hullGrad;
     ctx.beginPath();
-    ctx.moveTo(-20, -56);
-    ctx.lineTo(38, -56);
+    ctx.moveTo(-60, -5);
+    ctx.lineTo(60, -5);
+    ctx.lineTo(48, 21);
+    ctx.quadraticCurveTo(0, 29, -48, 21);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // Tattered Black & Crimson Pirate Sail
-    ctx.fillStyle = '#18181b';
+    // Hull Gold Trim, Planks & Glowing Porthole Windows
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(-18, -54);
-    ctx.quadraticCurveTo(8, -48, 36, -54);
-    ctx.lineTo(30, -22);
-    ctx.quadraticCurveTo(8, -16, -12, -22);
+    ctx.moveTo(-54, 4); ctx.lineTo(54, 4);
+    ctx.moveTo(-48, 13); ctx.lineTo(48, 13);
+    ctx.stroke();
+
+    [-30, 30].forEach(px => {
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, 9, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Skull & Dice Emblem on Hull Center
+    ctx.font = '14px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎲', 0, 11);
+
+    // 3. Main Mast, Rigging Ropes & Billowing Pirate Sail
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(10, -70); ctx.lineTo(-56, -5);
+    ctx.moveTo(10, -70); ctx.lineTo(56, -5);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(10, -2); ctx.lineTo(10, -72);
+    ctx.stroke();
+
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-22, -60); ctx.lineTo(42, -60);
+    ctx.stroke();
+
+    // Billowing Shaded Black & Crimson Pirate Sail
+    const sailBillow = Math.sin(this.animTime * 2.5) * 3;
+    const sailGrad = ctx.createLinearGradient(-20, -58, 40, -20);
+    sailGrad.addColorStop(0, '#27272a');
+    sailGrad.addColorStop(1, '#09090b');
+    ctx.fillStyle = sailGrad;
+    ctx.beginPath();
+    ctx.moveTo(-20, -58);
+    ctx.quadraticCurveTo(10, -52, 40, -58);
+    ctx.quadraticCurveTo(34 + sailBillow, -38, 32, -22);
+    ctx.quadraticCurveTo(10, -15, -14, -22);
+    ctx.quadraticCurveTo(-18 + sailBillow * 0.6, -38, -20, -58);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.stroke();
 
     // Sail Emblem
     ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 12px "Pretendard", Arial';
-    ctx.fillText('🎰', 10, -36);
+    ctx.font = 'bold 14px "Pretendard", Arial';
+    ctx.fillText('🎰', 10, -38);
 
     // Top Pirate Flag (Waving in wind)
-    const waveSin = Math.sin(this.animTime * 5) * 3;
+    const waveSin = Math.sin(this.animTime * 5) * 3.5;
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.moveTo(10, -65);
-    ctx.lineTo(-12, -62 + waveSin);
-    ctx.lineTo(10, -59);
+    ctx.moveTo(10, -72);
+    ctx.quadraticCurveTo(-2, -70 + waveSin, -16, -68 + waveSin * 1.2);
+    ctx.lineTo(10, -64);
     ctx.closePath();
     ctx.fill();
 
-    // 4. Glowing Red & Amber Hanging Paper Lanterns
+    // 4. Glowing Red & Amber Hanging Paper Lanterns with Sway
     const drawLantern = (lx, ly) => {
-      // String
+      const sway = Math.sin(this.animTime * 2.5 + lx) * 2;
       ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(lx, ly - 8);
-      ctx.lineTo(lx, ly);
+      ctx.moveTo(lx, ly - 9); ctx.lineTo(lx + sway, ly);
       ctx.stroke();
 
-      // Glow
-      const lGrad = ctx.createRadialGradient(lx, ly + 5, 2, lx, ly + 5, 22);
-      lGrad.addColorStop(0, 'rgba(239, 68, 68, 0.9)');
-      lGrad.addColorStop(0.6, 'rgba(245, 158, 11, 0.4)');
+      const lGrad = ctx.createRadialGradient(lx + sway, ly + 6, 2, lx + sway, ly + 6, 28);
+      lGrad.addColorStop(0, 'rgba(255, 220, 120, 0.95)');
+      lGrad.addColorStop(0.45, 'rgba(239, 68, 68, 0.5)');
       lGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
       ctx.fillStyle = lGrad;
       ctx.beginPath();
-      ctx.arc(lx, ly + 5, 22, 0, Math.PI * 2);
+      ctx.arc(lx + sway, ly + 6, 28, 0, Math.PI * 2);
       ctx.fill();
 
-      // Lantern Body
       ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(lx - 5, ly, 10, 12, 3);
+      ctx.roundRect(lx + sway - 5.5, ly, 11, 13, 4);
       ctx.fill();
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(lx - 4, ly + 4, 8, 4);
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(lx + sway - 4.5, ly + 4, 9, 4.5);
     };
 
-    drawLantern(-46, -14);
-    drawLantern(46, -14);
+    drawLantern(-50, -16);
+    drawLantern(50, -16);
 
-    // 5. 🐱 Gambler Pirate Cat NPC (Standing at bow)
+    // 5. 🐱 Gambler Pirate Cat Captain NPC (Outlined & Shaded!)
     const catX = -24;
-    const catY = -2;
+    const catY = -4;
 
-    // Cat Body (Charcoal Black Coat with Gold Buttons)
-    ctx.fillStyle = '#27272a';
-    ctx.beginPath();
-    ctx.ellipse(catX, catY - 14, 9, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pirate Cape / Coat
+    // Crimson Captain Coat with Gold Buttons & Epaulettes
     ctx.fillStyle = '#991b1b';
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(catX - 8, catY - 22);
-    ctx.lineTo(catX + 8, catY - 22);
-    ctx.lineTo(catX + 11, catY - 2);
-    ctx.lineTo(catX - 11, catY - 2);
+    ctx.moveTo(catX - 9, catY - 22);
+    ctx.lineTo(catX + 9, catY - 22);
+    ctx.lineTo(catX + 12, catY - 1);
+    ctx.lineTo(catX - 12, catY - 1);
     ctx.closePath();
     ctx.fill();
-
-    // Cat Head
-    ctx.fillStyle = '#3f3f46';
+    ctx.stroke();
+    // Gold buttons & epaulettes
+    ctx.fillStyle = '#fbbf24';
     ctx.beginPath();
-    ctx.arc(catX, catY - 28, 11, 0, Math.PI * 2);
+    ctx.arc(catX - 9, catY - 22, 3, 0, Math.PI * 2);
+    ctx.arc(catX + 9, catY - 22, 3, 0, Math.PI * 2);
+    ctx.arc(catX, catY - 15, 1.5, 0, Math.PI * 2);
+    ctx.arc(catX, catY - 9, 1.5, 0, Math.PI * 2);
     ctx.fill();
+
+    // Cat Head with crisp outline
+    ctx.fillStyle = '#3f3f46';
+    ctx.strokeStyle = '#09090b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(catX, catY - 29, 11.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
     // Cat Ears
     ctx.beginPath();
-    ctx.moveTo(catX - 9, catY - 34);
-    ctx.lineTo(catX - 3, catY - 42);
-    ctx.lineTo(catX + 1, catY - 36);
-    ctx.fill();
-
+    ctx.moveTo(catX - 9, catY - 35); ctx.lineTo(catX - 4, catY - 44); ctx.lineTo(catX + 1, catY - 37);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(catX + 3, catY - 36);
-    ctx.lineTo(catX + 7, catY - 42);
-    ctx.lineTo(catX + 11, catY - 34);
-    ctx.fill();
+    ctx.moveTo(catX + 3, catY - 37); ctx.lineTo(catX + 8, catY - 44); ctx.lineTo(catX + 11, catY - 35);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
 
     // Eye Patch (Left) & Gleaming Gold Eye (Right)
+    ctx.strokeStyle = '#09090b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(catX - 11, catY - 32); ctx.lineTo(catX + 4, catY - 26);
+    ctx.stroke();
     ctx.fillStyle = '#09090b';
     ctx.beginPath();
-    ctx.arc(catX - 4, catY - 28, 3.5, 0, Math.PI * 2);
+    ctx.arc(catX - 4, catY - 29, 3.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#18181b';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(catX - 11, catY - 31);
-    ctx.lineTo(catX + 4, catY - 25);
-    ctx.stroke();
 
-    // Golden Sparkling Eye
     ctx.fillStyle = '#fbbf24';
     ctx.beginPath();
-    ctx.arc(catX + 4, catY - 28, 3, 0, Math.PI * 2);
+    ctx.arc(catX + 4.5, catY - 29, 3.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#000000';
     ctx.beginPath();
-    ctx.arc(catX + 4, catY - 28, 1.2, 0, Math.PI * 2);
+    ctx.arc(catX + 4.8, catY - 29, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(catX + 3.8, catY - 30, 0.9, 0, Math.PI * 2);
     ctx.fill();
 
-    // Snout & Whiskers
+    // Snout & Confident Smirk
     ctx.fillStyle = '#f43f5e';
     ctx.beginPath();
-    ctx.arc(catX, catY - 24, 1.8, 0, Math.PI * 2);
+    ctx.arc(catX, catY - 25, 1.8, 0, Math.PI * 2);
     ctx.fill();
-
-    // Pirate Captain Tricorn Hat
-    ctx.fillStyle = '#18181b';
+    ctx.strokeStyle = '#e4e4e7';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(catX - 16, catY - 36);
-    ctx.lineTo(catX + 16, catY - 36);
-    ctx.lineTo(catX + 12, catY - 46);
-    ctx.quadraticCurveTo(catX, catY - 50, catX - 12, catY - 46);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 1.5;
+    ctx.arc(catX + 1, catY - 23, 3, 0.1, 1.4);
     ctx.stroke();
 
-    // Golden Feather on Hat
+    // Ornate Pirate Captain Tricorn Hat + Golden Plume
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(catX + 8, catY - 44);
-    ctx.quadraticCurveTo(catX + 18, catY - 56, catX + 14, catY - 60);
+    ctx.moveTo(catX + 9, catY - 45);
+    ctx.quadraticCurveTo(catX + 20, catY - 58, catX + 15, catY - 62);
+    ctx.stroke();
+
+    ctx.fillStyle = '#18181b';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(catX - 17, catY - 37);
+    ctx.lineTo(catX + 17, catY - 37);
+    ctx.lineTo(catX + 13, catY - 48);
+    ctx.quadraticCurveTo(catX, catY - 52, catX - 13, catY - 48);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     // 6. Draw Particles

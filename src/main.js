@@ -5,13 +5,13 @@ import { Vector2 } from './engine/Vector.js?v=8.1.0';
 import { Camera } from './engine/Camera.js?v=8.1.0';
 import { Input } from './engine/Input.js?v=8.1.0';
 import { SoundEngine } from './audio.js?v=8.1.0';
-import { Economy } from './systems/Economy.js?v=8.1.0';
+import { Economy } from './systems/Economy.js?v=8.6.0';
 import { Encyclopedia, FISH_SPECIES } from './systems/Encyclopedia.js?v=8.1.0';
-import { Environment } from './systems/Environment.js?v=8.3.1';
+import { Environment } from './systems/Environment.js?v=8.6.0';
 import { Aquarium } from './systems/Aquarium.js?v=8.1.0';
-import { Cat } from './entities/Cat.js?v=8.1.0';
-import { Rod } from './entities/Rod.js?v=8.1.0';
-import { Fish } from './entities/Fish.js?v=8.3.1';
+import { Cat } from './entities/Cat.js?v=8.6.0';
+import { Rod } from './entities/Rod.js?v=8.7.0';
+import { Fish } from './entities/Fish.js?v=8.6.0';
 import { HUD } from './ui/HUD.js?v=8.3.0';
 import { Modals } from './ui/Modals.js?v=8.3.0';
 import { CloudSave } from './systems/CloudSave.js?v=8.1.0';
@@ -45,7 +45,7 @@ class Game {
     window.addEventListener('resize', () => this.resizeCanvas());
 
     // Systems
-    this.camera = new Camera(this.canvas.width, this.canvas.height);
+    this.camera = new Camera(this.viewWidth, this.viewHeight);
     this.input = new Input(this.canvas, this.camera);
     this.sound = new SoundEngine();
     this.economy = new Economy();
@@ -154,10 +154,7 @@ class Game {
                 const fish = new Fish(species, new Vector2(item.x, item.y), !!item.isShiny, bounds, item.uid);
                 if (item.facing === 1 || item.facing === -1) fish.facing = item.facing;
                 if (typeof item.sizeCm === 'number') fish.sizeCm = item.sizeCm;
-                fish.onEscapeCallback = (f) => {
-                  this.camera.shake(12, 0.5);
-                  this.hud.showNotification(`⚠️ 너무 오래 방치하여 ${f.isBoss ? '👑 보스 ' : (f.isShiny ? '✨ 이로치 ' : '')}${f.data.name}이(가) 도망쳤습니다!`, '💨');
-                };
+                fish.onEscapeCallback = (f) => this.handleFishEscape(f);
                 this.fishList.push(fish);
               }
             });
@@ -196,10 +193,7 @@ class Game {
                   const fish = new Fish(species, new Vector2(item.x, item.y), !!item.isShiny, bounds, item.uid);
                   if (item.facing === 1 || item.facing === -1) fish.facing = item.facing;
                   if (typeof item.sizeCm === 'number') fish.sizeCm = item.sizeCm;
-                  fish.onEscapeCallback = (f) => {
-                    this.camera.shake(12, 0.5);
-                    this.hud.showNotification(`⚠️ 너무 오래 방치하여 ${f.isBoss ? '👑 보스 ' : (f.isShiny ? '✨ 이로치 ' : '')}${f.data.name}이(가) 도망쳤습니다!`, '💨');
-                  };
+                  fish.onEscapeCallback = (f) => this.handleFishEscape(f);
                   this.fishList.push(fish);
                 }
               }
@@ -265,10 +259,29 @@ class Game {
   }
 
   resizeCanvas() {
-    this.canvas.width = window.innerWidth;
-    this.canvas.height = window.innerHeight;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.viewWidth = window.innerWidth;
+    this.viewHeight = window.innerHeight;
+    this.canvas.width = Math.round(this.viewWidth * this.dpr);
+    this.canvas.height = Math.round(this.viewHeight * this.dpr);
+    this.canvas.style.width = `${this.viewWidth}px`;
+    this.canvas.style.height = `${this.viewHeight}px`;
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
     if (this.camera) {
-      this.camera.resize(this.canvas.width, this.canvas.height);
+      this.camera.resize(this.viewWidth, this.viewHeight);
+    }
+  }
+
+  handleFishEscape(f) {
+    this.camera.shake(12, 0.5);
+    this.hud.showNotification(`⚠️ ${f.isBoss ? '👑 보스 ' : (f.isShiny ? '✨ 이로치 ' : '')}${f.data.name}을(를) 놓쳤습니다! 찌를 다시 던져주세요!`, '💨');
+    // When a boss fish escapes (or no other fish remain hooked), reset rod to READY so player casts again
+    const remainingHooked = this.rod.hooks ? this.rod.hooks.filter(h => h.hookedFish).length : (this.rod.hookedFish ? 1 : 0);
+    if (f.isBoss || remainingHooked === 0) {
+      this.rod.reset(this.cat);
+      if (this.cat) this.cat.state = 'IDLE';
     }
   }
 
@@ -323,10 +336,7 @@ class Game {
               if (item.facing === 1 || item.facing === -1) fish.facing = item.facing;
               if (typeof item.sizeCm === 'number') fish.sizeCm = item.sizeCm;
 
-              fish.onEscapeCallback = (f) => {
-                this.camera.shake(12, 0.5);
-                this.hud.showNotification(`⚠️ 너무 오래 방치하여 ${f.isBoss ? '👑 보스 ' : (f.isShiny ? '✨ 이로치 ' : '')}${f.data.name}이(가) 도망쳤습니다!`, '💨');
-              };
+              fish.onEscapeCallback = (f) => this.handleFishEscape(f);
 
               this.fishList.push(fish);
               loadedFishCount++;
@@ -353,10 +363,7 @@ class Game {
       const fish = new Fish(species, new Vector2(explicitData.x, explicitData.y), !!explicitData.isShiny, bounds, explicitData.uid);
       if (explicitData.facing === 1 || explicitData.facing === -1) fish.facing = explicitData.facing;
       if (typeof explicitData.sizeCm === 'number') fish.sizeCm = explicitData.sizeCm;
-      fish.onEscapeCallback = (f) => {
-        this.camera.shake(12, 0.5);
-        this.hud.showNotification(`⚠️ 너무 오래 방치하여 ${f.isBoss ? '👑 보스 ' : (f.isShiny ? '✨ 이로치 ' : '')}${f.data.name}이(가) 도망쳤습니다!`, '💨');
-      };
+      fish.onEscapeCallback = (f) => this.handleFishEscape(f);
       this.fishList.push(fish);
       return fish;
     }
@@ -474,10 +481,7 @@ class Game {
 
     const swimBounds = { minX: minSwimX, maxX: maxSwimX };
     const fish = new Fish(chosen, new Vector2(startX, startY), isShiny, swimBounds);
-    fish.onEscapeCallback = (f) => {
-      this.camera.shake(12, 0.5);
-      this.hud.showNotification(`⚠️ 너무 오래 방치하여 ${f.isBoss ? '👑 보스 ' : (f.isShiny ? '✨ 이로치 ' : '')}${f.data.name}이(가) 도망쳤습니다!`, '💨');
-    };
+    fish.onEscapeCallback = (f) => this.handleFishEscape(f);
 
     if (chosen.isBoss && forceBoss && this.hud) {
       this.hud.showNotification(`👑 저 멀리 심해에서 전설의 신화 보스 '${chosen.name}'이(가) 출현했습니다!`, '⚡');
@@ -544,7 +548,7 @@ class Game {
       }
 
       if (this.aquarium.isOpen) {
-        const { relX, relY, isInside } = this.aquarium.screenToTank(clickX, clickY, this.canvas.width, this.canvas.height);
+        const { relX, relY, isInside } = this.aquarium.screenToTank(clickX, clickY, this.viewWidth, this.viewHeight);
 
         if (isInside) {
           // Check if clicked coin bubble
@@ -1481,45 +1485,9 @@ class Game {
     // Update Mobile Action Button (찌 던지기 ➔ 릴 땡기기)
     this.updateMobileActionButton();
 
-    // 🌟 MapleStory-Style Star Catch Fishing Mini-game Control (Default: OFF)
-    const isMinigameEnabled = this.economy ? (this.economy.isMinigameEnabled === true) : false;
-    const primaryHookedFish = (this.rod.allHookedFishes && this.rod.allHookedFishes.length > 0) 
-      ? this.rod.allHookedFishes[0] 
-      : (this.rod.hookedFish || (this.rod.hooks && this.rod.hooks.find(h => h.hookedFish)?.hookedFish));
-
-    if (isMinigameEnabled && this.rod.state === 'FISHING' && primaryHookedFish) {
-      if (!this.starCatchMinigame.isActive) {
-        this.starCatchMinigame.start(primaryHookedFish, this.economy, this.environment.waterSurfaceY);
-      }
-      
-      const minigameResult = this.starCatchMinigame.update(
-        dt, 
-        this.input, 
-        this.sound, 
-        this.rod, 
-        this.cat, 
-        this.environment.waterSurfaceY
-      );
-
-      if (minigameResult) {
-        if (minigameResult.status === 'CAUGHT') {
-          const caughtFish = minigameResult.fish;
-          this.rod.reset(this.cat);
-          this.handleFishCaught(caughtFish, minigameResult.isPerfect);
-        } else if (minigameResult.status === 'ESCAPED') {
-          const escapingFish = minigameResult.fish;
-          if (escapingFish) {
-            escapingFish.state = 'FLEE';
-          }
-          this.sound.playSplash();
-          this.rod.reset(this.cat);
-          this.hud.showNotification('🐟 아쉽다냥! 물고기가 힘차게 빠져나갔습니다냥!', '💨');
-        }
-      }
-    } else {
-      if (this.starCatchMinigame.isActive) {
-        this.starCatchMinigame.stop();
-      }
+    // Star Catch fishing minigame removed per user request (direct classic reeling & tug-of-war)
+    if (this.starCatchMinigame && this.starCatchMinigame.isActive) {
+      this.starCatchMinigame.stop();
     }
 
     // Hook nibble alert
@@ -1616,7 +1584,8 @@ class Game {
   }
 
   render() {
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.setTransform(this.dpr || 1, 0, 0, this.dpr || 1, 0, 0);
+    this.ctx.clearRect(0, 0, this.viewWidth, this.viewHeight);
 
     if (this.aquarium.isOpen) {
       // Render Aquarium Mode
@@ -1683,22 +1652,11 @@ class Game {
 
     // 9. Screen Space HUD: Boss Tracking Radar Arrow (for 📡 hat_radar)
     this.drawBossRadarArrow(this.ctx);
-
-    // 🌟 10. Draw Star Catch Mini-Game Screen Overlay
-    if (this.starCatchMinigame && this.starCatchMinigame.isActive) {
-      this.starCatchMinigame.draw(
-        this.ctx, 
-        this.canvas.width, 
-        this.canvas.height, 
-        this.rod, 
-        this.environment.waterSurfaceY
-      );
-    }
   }
 
   drawAtmosphericOverlay(ctx) {
-    const w = this.canvas.width;
-    const h = this.canvas.height;
+    const w = this.viewWidth;
+    const h = this.viewHeight;
     if (!w || !h) return;
 
     ctx.save();
@@ -1819,18 +1777,18 @@ class Game {
     const bossDisplayName = isBossDiscovered ? boss.data.name : '???';
 
     // Convert to Screen coordinates
-    const originScreenX = (originWorld.x - this.camera.pos.x) * this.camera.zoom + this.canvas.width / 2;
-    const originScreenY = (originWorld.y - this.camera.pos.y) * this.camera.zoom + this.canvas.height / 2;
-    const bossScreenX = (boss.pos.x - this.camera.pos.x) * this.camera.zoom + this.canvas.width / 2;
-    const bossScreenY = (boss.pos.y - this.camera.pos.y) * this.camera.zoom + this.canvas.height / 2;
+    const originScreenX = (originWorld.x - this.camera.pos.x) * this.camera.zoom + this.viewWidth / 2;
+    const originScreenY = (originWorld.y - this.camera.pos.y) * this.camera.zoom + this.viewHeight / 2;
+    const bossScreenX = (boss.pos.x - this.camera.pos.x) * this.camera.zoom + this.viewWidth / 2;
+    const bossScreenY = (boss.pos.y - this.camera.pos.y) * this.camera.zoom + this.viewHeight / 2;
 
     const angle = Math.atan2(bossScreenY - originScreenY, bossScreenX - originScreenX);
 
     // Check if boss is currently visible inside screen viewport
     const margin = 65;
     const isVisibleOnScreen = (
-      bossScreenX >= margin && bossScreenX <= this.canvas.width - margin &&
-      bossScreenY >= margin && bossScreenY <= this.canvas.height - margin
+      bossScreenX >= margin && bossScreenX <= this.viewWidth - margin &&
+      bossScreenY >= margin && bossScreenY <= this.viewHeight - margin
     );
 
     ctx.save();
@@ -1855,10 +1813,10 @@ class Game {
       ctx.fillText(`🎯 [TARGET: ${bossDisplayName}] ${distM}m`, bossScreenX, bossScreenY - 60 * pulse);
     } else {
       // 🧭 Boss is off-screen: Clamp radar arrow to screen perimeter margin
-      const cx = this.canvas.width / 2;
-      const cy = this.canvas.height / 2;
-      const w = (this.canvas.width - margin * 2) / 2;
-      const h = (this.canvas.height - margin * 2) / 2;
+      const cx = this.viewWidth / 2;
+      const cy = this.viewHeight / 2;
+      const w = (this.viewWidth - margin * 2) / 2;
+      const h = (this.viewHeight - margin * 2) / 2;
 
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
@@ -1906,7 +1864,7 @@ class Game {
       const textMetrics = ctx.measureText(label);
       const pillW = textMetrics.width + 22;
       const pillH = 26;
-      const pillY = (arrowY > this.canvas.height - 75) ? -28 : 28;
+      const pillY = (arrowY > this.viewHeight - 75) ? -28 : 28;
 
       ctx.beginPath();
       ctx.roundRect(-pillW / 2, pillY - pillH / 2, pillW, pillH, 13);
@@ -1924,12 +1882,13 @@ class Game {
   }
 
   renderAquariumMode() {
+    this.ctx.setTransform(this.dpr || 1, 0, 0, this.dpr || 1, 0, 0);
     // Dim background
     this.ctx.fillStyle = '#0f172a';
-    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.fillRect(0, 0, this.viewWidth, this.viewHeight);
 
     // Draw Aquarium simulation
-    this.aquarium.draw(this.ctx, this.canvas.width, this.canvas.height);
+    this.aquarium.draw(this.ctx, this.viewWidth, this.viewHeight);
   }
 }
 

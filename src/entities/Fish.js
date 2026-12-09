@@ -23,9 +23,9 @@ export class Fish {
     this.sizeCm = Math.round(minCm + Math.random() * (maxCm - minCm));
     this.isBoss = !!this.data.isBoss;
 
-    // 🌟 Visual scale: Clear, readable illustrated proportions (Boss fish is 2.6x larger)
+    // 🌟 Visual scale: Clear, readable illustrated proportions (Boss fish is truly colossal!)
     const baseScale = 0.92 + (this.sizeCm / maxCm) * 0.52;
-    this.scale = this.isBoss ? baseScale * 2.55 : baseScale;
+    this.scale = this.isBoss ? baseScale * 3.15 : baseScale;
 
     // ✨ Shiny (이로치) & 👑 Boss States
     this.isShiny = isShiny;
@@ -594,21 +594,38 @@ export class Fish {
 
     // --- Struggle, Tiring, and Slack-Line Escape Dynamics ---
     if (this.hasStruggleGauge) {
-      this.fightDuration += dt;
+      const econ = cat && cat.economy ? cat.economy : null;
+      const tugPowerMult = (econ && typeof econ.getTugPowerMultiplier === 'function')
+        ? econ.getTugPowerMultiplier()
+        : 1.0;
+      const rageSuppress = (econ && typeof econ.getRageSuppressionFactor === 'function')
+        ? econ.getRageSuppressionFactor()
+        : 1.0;
+      const exhaustBonus = (econ && typeof econ.getBossExhaustBonusSeconds === 'function')
+        ? econ.getBossExhaustBonusSeconds()
+        : 0;
 
-      // 1. Tiring / Exhaustion Check
-      if (this.fightDuration >= this.maxFightDuration && !this.isExhausted) {
-        this.isExhausted = true;
-        this.exhaustedTimer = 0;
-        this.rage = 0; // Gauge stops building during exhaustion!
+      // Base exhausted duration halved: Boss 7.5s (was 15s), Shiny 5.0s + upgrade bonus!
+      this.maxExhaustedDuration = (this.isBoss ? 7.5 : 5.0) + exhaustBonus;
+
+      if (!this.isExhausted) {
+        // Reeling actively drains boss stamina faster with Tug Power upgrade
+        this.fightDuration += dt * (hook.isReeling ? tugPowerMult : 0.65);
+
+        // 1. Tiring / Exhaustion Check
+        if (this.fightDuration >= this.maxFightDuration) {
+          this.isExhausted = true;
+          this.exhaustedTimer = 0;
+          this.rage = 0;
+        }
       }
 
       if (!this.isExhausted) {
         if (hook.isReeling) {
-          // Reeling -> Builds fish rage
-          const rageGainRate = 30 + (this.data.strength || 20) * 0.8;
+          // Reeling -> Builds fish rage (mitigated by Tug Power upgrade)
+          const rageGainRate = (30 + (this.data.strength || 20) * 0.8) * rageSuppress;
           this.rage = Math.min(100, this.rage + rageGainRate * dt);
-          this.slackEscapeTimer = 0; // Reset slack idle timer
+          this.slackEscapeTimer = 0;
         } else {
           // Slack line -> Fish calms down, BUT slack escape timer ticks up!
           this.rage = Math.max(0, this.rage - 50 * dt);
@@ -620,7 +637,6 @@ export class Fish {
             this.wanderTimer = 4.0;
             this.ignoreCooldown = 6.0;
 
-            // Detach from hook
             if (this.targetSlot) this.targetSlot.hookedFish = null;
             if (hook.hooks) hook.hooks.forEach(h => { if (h.hookedFish === this) h.hookedFish = null; });
             if (hook.hookedFish === this) hook.hookedFish = null;
@@ -632,16 +648,15 @@ export class Fish {
           }
         }
       } else {
-        // ⚡ Exhausted State: Calm for 15 seconds, then recovers stamina & resumes struggle!
+        // ⚡ Exhausted State: Halved base time (+ upgrade bonus), then recovers & resumes tug-of-war!
         this.rage = 0;
         this.slackEscapeTimer = 0;
         this.exhaustedTimer += dt;
 
-        if (this.exhaustedTimer >= 15.0) {
-          // 👑 15초 후 체력 회복 및 다시 줄다리기 시작!
+        if (this.exhaustedTimer >= this.maxExhaustedDuration) {
           this.isExhausted = false;
           this.exhaustedTimer = 0;
-          this.fightDuration = 0; // Reset fight timer to start another struggle phase
+          this.fightDuration = 0;
           this.rage = 35; // Initial burst of rage upon waking up
         }
       }
@@ -714,12 +729,31 @@ export class Fish {
 
     ctx.scale(this.facing * this.scale, this.scale);
 
-    // 👑 Boss Aura or ✨ Shiny Glowing Aura & Chromatic Shimmer
+    // 👑 Boss Mythic Radiant Aura & Rotating Arcane Halo behind body
     if (this.isBoss) {
+      ctx.save();
+      const pulse = 1 + Math.sin(this.animTime * 4) * 0.08;
+      const auraGrad = ctx.createRadialGradient(0, 0, 18, 0, 0, 115 * pulse);
+      auraGrad.addColorStop(0, 'rgba(255, 209, 102, 0.28)');
+      auraGrad.addColorStop(0.45, 'rgba(255, 0, 84, 0.16)');
+      auraGrad.addColorStop(1, 'rgba(255, 0, 84, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 115 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(this.animTime * 0.45);
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.32)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 82 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.shadowColor = '#ff0054';
-      ctx.shadowBlur = 24 + Math.sin(this.animTime * 8) * 12;
-      ctx.strokeStyle = '#ffd166';
-      ctx.lineWidth = 2.5;
+      ctx.shadowBlur = 28 + Math.sin(this.animTime * 6) * 10;
     } else if (this.isShiny) {
       ctx.shadowColor = '#ffd166';
       ctx.shadowBlur = 14 + Math.sin(this.animTime * 6) * 6;
@@ -758,9 +792,10 @@ export class Fish {
     ctx.stroke();
 
     // 2. Fill Bar
+    const maxExh = this.maxExhaustedDuration || (this.isBoss ? 7.5 : 5.0);
     if (this.isExhausted) {
-      // Exhausted Countdown Bar (Decreases over 10 seconds)
-      const remainRatio = Math.max(0, 1.0 - (this.exhaustedTimer / 10.0));
+      // Exhausted Countdown Bar synced to actual maxExhaustedDuration
+      const remainRatio = Math.max(0, 1.0 - (this.exhaustedTimer / maxExh));
       ctx.fillStyle = '#06d6a0';
       ctx.beginPath();
       ctx.roundRect(x - barW / 2 + 1, y - barH / 2 + 1, (barW - 2) * remainRatio, barH - 2, 4);
@@ -790,7 +825,7 @@ export class Fish {
     ctx.textBaseline = 'bottom';
 
     if (this.isExhausted) {
-      const remainSec = Math.max(0, 10.0 - this.exhaustedTimer).toFixed(1);
+      const remainSec = Math.max(0, maxExh - this.exhaustedTimer).toFixed(1);
       ctx.fillStyle = '#06d6a0';
       ctx.fillText(this.isBoss ? `👑 보스 탈진! (${remainSec}초 후 재분노! 서둘러 감기!)` : `✨ 탈진! (${remainSec}초 후 회복)`, x, y - 5);
     } else if (this.slackEscapeTimer > 1.4) {

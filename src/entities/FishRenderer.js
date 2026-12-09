@@ -2295,51 +2295,80 @@ export function renderFishSpecies(fish, ctx, type) {
     }
 
     // =========================================================
-    // 👑 10 GIANT MYTHIC BOSS FISHES
+    // 👑 10 GIANT MYTHIC BOSS FISHES (Grand Spectacular Edition)
     // =========================================================
     case 'boss_megalodon': {
       const body = c.body || '#1e293b';
       const belly = c.belly || '#e2e8f0';
       const fin = c.fin || '#0f172a';
-      drawTailFin(ctx, -68, tailWag, 40, 40, fin, 0.55, '#020617');
-      drawDorsalFin(ctx, 18, -26, -18, -24, -14, -66, fin, '#020617');
+      const eyeCol = c.eye || '#ff0054';
 
-      traceFishBody(ctx, 82, 30, 0.3);
-      fillShadedBody(ctx, '#0f172a', body, belly, 30, '#020617', 2.2);
+      // Massive heterocercal ancient tail with crimson energy rim
+      drawTailFin(ctx, -76, tailWag, 52, 48, fin, 0.56, '#ff0054');
+      // Towering scarred dorsal fin + secondary dorsal + pelvic fins
+      drawDorsalFin(ctx, 22, -28, -22, -24, -18, -78, fin, '#ff0054');
+      drawDorsalFin(ctx, -38, -18, -56, -12, -50, -34, fin, '#334155');
+      drawDorsalFin(ctx, -28, 22, -48, 14, -40, 34, fin, '#334155');
 
-      // Battle scars & gills
-      ctx.strokeStyle = 'rgba(255, 0, 84, 0.45)';
-      ctx.lineWidth = 2;
+      // Colossal muscular torpedo body
+      traceFishBody(ctx, 92, 34, 0.32);
+      fillShadedBody(ctx, '#0f172a', body, belly, 34, '#020617', 2.4);
+
+      // Clipped armored counter-shading & glowing magma battle scars!
+      ctx.save();
+      traceFishBody(ctx, 92, 34, 0.32);
+      ctx.clip();
+      ctx.fillStyle = belly;
       ctx.beginPath();
-      ctx.moveTo(22, -14); ctx.lineTo(14, -4);
-      ctx.moveTo(28, -12); ctx.lineTo(20, -2);
+      ctx.ellipse(8, 24, 78, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Glowing ancient battle scars across flank
+      ctx.strokeStyle = '#ff0054';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(28, -18); ctx.lineTo(14, -2);
+      ctx.moveTo(36, -15); ctx.lineTo(22, 1);
+      ctx.moveTo(-12, -16); ctx.lineTo(-24, -3);
       ctx.stroke();
+      ctx.restore();
 
+      // 5 deep armored gill slits
       ctx.strokeStyle = '#020617';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.4;
       for (let g = 0; g < 5; g++) {
         ctx.beginPath();
-        ctx.moveTo(26 - g * 5, -8); ctx.lineTo(24 - g * 5, 10);
+        ctx.moveTo(30 - g * 5.5, -10); ctx.lineTo(27 - g * 5.5, 11);
         ctx.stroke();
       }
 
-      drawPectoralFin(ctx, 20, 14, 42, 16, 0.42, fin, finFlutter * 0.5);
+      drawPectoralFin(ctx, 24, 15, 50, 19, 0.44, fin, finFlutter * 0.45);
 
-      // Massive jaws & rows of razor teeth
-      ctx.fillStyle = '#7f1d1d';
+      // Enormous gaping crimson jaws & double rows of razor teeth
+      ctx.fillStyle = '#590d22';
       ctx.beginPath();
-      ctx.moveTo(72, 10);
-      ctx.quadraticCurveTo(50, 24, 32, 12);
+      ctx.moveTo(82, 10);
+      ctx.quadraticCurveTo(56, 29, 34, 13);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      for (let tx = 36; tx <= 66; tx += 6) {
+      for (let tx = 38; tx <= 74; tx += 6) {
         ctx.beginPath();
-        ctx.moveTo(tx, 12); ctx.lineTo(tx + 3, 21); ctx.lineTo(tx + 6, 12);
+        ctx.moveTo(tx, 12); ctx.lineTo(tx + 3, 22); ctx.lineTo(tx + 6, 12);
+        ctx.fill();
+      }
+      for (let tx = 41; tx <= 71; tx += 6) {
+        ctx.beginPath();
+        ctx.moveTo(tx, 23); ctx.lineTo(tx + 2.5, 16); ctx.lineTo(tx + 5, 23);
         ctx.fill();
       }
 
-      drawEye(ctx, 54, -7, 5.5, c.eye || '#ff0054', '#000000', true);
+      // Burning predator eye + fierce lens flare streak
+      drawEye(ctx, 60, -8, 6.2, eyeCol, '#000000', true);
+      ctx.strokeStyle = 'rgba(255, 0, 84, 0.7)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(46, -8); ctx.lineTo(74, -8);
+      ctx.stroke();
       break;
     }
 
@@ -2347,152 +2376,288 @@ export function renderFishSpecies(fish, ctx, type) {
       const body = c.body || '#240046';
       const belly = c.belly || '#5a189a';
       const star = c.star || '#ffd166';
-      drawTailFin(ctx, -78, tailWag * 0.8, 42, 36, '#3c096c', 0.5, '#c77dff');
-      ctx.beginPath();
-      ctx.moveTo(86, 2);
-      ctx.bezierCurveTo(80, -32, 20, -36, -38, -22);
-      ctx.quadraticCurveTo(-65, -14, -80, -5);
-      ctx.lineTo(-80, 5);
-      ctx.quadraticCurveTo(-60, 20, -18, 28);
-      ctx.bezierCurveTo(32, 34, 82, 22, 86, 2);
-      ctx.closePath();
-      fillShadedBody(ctx, '#3c096c', body, belly, 34, '#c77dff', 2);
 
-      // Nebula starlight constellations
-      const pts = [[-45, -10], [-22, -18], [2, -8], [28, -16], [54, -6], [24, 6], [-12, 6]];
-      ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
-      ctx.lineWidth = 1.4;
+      // Trailing aurora light ribbon behind tail!
+      ctx.save();
+      const ribbonGrad = ctx.createLinearGradient(-80, 0, -150, 0);
+      ribbonGrad.addColorStop(0, 'rgba(72, 202, 228, 0.45)');
+      ribbonGrad.addColorStop(0.5, 'rgba(247, 37, 133, 0.32)');
+      ribbonGrad.addColorStop(1, 'rgba(247, 37, 133, 0)');
+      ctx.strokeStyle = ribbonGrad;
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-88, Math.sin(t * 3) * 8);
+      ctx.quadraticCurveTo(-120, Math.sin(t * 3 + 1.5) * 18, -150, Math.sin(t * 3 + 3) * 14);
+      ctx.stroke();
+      ctx.restore();
+
+      drawTailFin(ctx, -86, tailWag * 0.8, 50, 44, '#3c096c', 0.52, '#4cc9f0');
+
+      // Majestic colossal whale silhouette
+      ctx.beginPath();
+      ctx.moveTo(96, 2);
+      ctx.bezierCurveTo(90, -36, 24, -42, -42, -26);
+      ctx.quadraticCurveTo(-72, -16, -88, -6);
+      ctx.lineTo(-88, 6);
+      ctx.quadraticCurveTo(-66, 22, -20, 32);
+      ctx.bezierCurveTo(36, 38, 92, 26, 96, 2);
+      ctx.closePath();
+      fillShadedBody(ctx, '#3c096c', body, belly, 38, '#c77dff', 2.4);
+
+      // Clipped swirling galaxy nebula clouds + glowing starlight constellations!
+      ctx.save();
+      ctx.clip();
+      const neb = ctx.createLinearGradient(-60, -30, 70, 25);
+      neb.addColorStop(0, 'rgba(72, 202, 228, 0.35)');
+      neb.addColorStop(0.5, 'rgba(247, 37, 133, 0.35)');
+      neb.addColorStop(1, 'rgba(255, 209, 102, 0.25)');
+      ctx.fillStyle = neb;
+      ctx.beginPath();
+      ctx.ellipse(5, -6, 68, 16, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      // Pleated celestial throat grooves
+      ctx.strokeStyle = 'rgba(199, 125, 255, 0.38)';
+      ctx.lineWidth = 1.6;
+      for (let gy = 14; gy <= 26; gy += 4) {
+        ctx.beginPath();
+        ctx.moveTo(80, gy - 3); ctx.quadraticCurveTo(38, gy + 5, 4, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Golden constellation network & 4-point star sparkles
+      const pts = [[-52, -10], [-26, -20], [2, -10], [32, -18], [62, -6], [28, 8], [-16, 8]];
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       pts.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
       ctx.stroke();
       ctx.fillStyle = star;
       pts.forEach(([px, py]) => {
         ctx.beginPath();
-        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.arc(px, py, 3.6, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      drawPectoralFin(ctx, 18, 16, 40, 15, 0.55, '#7b2cbf', finFlutter * 0.45);
-      drawEye(ctx, 62, -6, 4.8, star, '#10002b', true);
+      // Sweeping galaxy wing flipper
+      drawPectoralFin(ctx, 22, 18, 48, 18, 0.52, '#7b2cbf', finFlutter * 0.4);
+      drawEye(ctx, 70, -6, 5.5, star, '#10002b', true);
       break;
     }
 
     case 'boss_kraken_king': {
       const body = c.body || '#9d0208';
       const tent = c.tentacle || '#6a040f';
-      for (let i = -3; i <= 3; i++) {
-        const sway = Math.sin(t * 3.8 + i) * 20;
+
+      // 8 colossal writhing tentacles with glowing golden suction cups!
+      for (let i = -3.5; i <= 3.5; i += 1) {
+        const sway = Math.sin(t * 3.8 + i * 0.9) * 24;
         ctx.strokeStyle = tent;
-        ctx.lineWidth = 7.5;
+        ctx.lineWidth = 8.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(0, i * 8);
-        ctx.bezierCurveTo(-35, i * 10 + sway, -65, i * 10 - sway, -90, i * 8 + sway * 0.8);
+        ctx.bezierCurveTo(-40, i * 11 + sway, -75, i * 11 - sway, -108, i * 8 + sway * 0.9);
         ctx.stroke();
+        // Golden suction cups
+        ctx.fillStyle = '#ffd166';
+        for (let k = 1; k <= 3; k++) {
+          ctx.beginPath();
+          ctx.arc(-k * 28, i * 9 + Math.sin(t * 3.8 + i + k) * 6, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-      ctx.beginPath();
-      ctx.arc(16, 0, 36, 0, Math.PI * 2);
-      fillShadedBody(ctx, '#d00000', body, '#370617', 36, '#ffd166', 2);
 
-      // Ornate Golden King Crown
+      // Giant bulbous crimson mantle + glowing arcane sigils
+      ctx.beginPath();
+      ctx.ellipse(22, 0, 44, 38, 0, 0, Math.PI * 2);
+      fillShadedBody(ctx, '#e63946', body, '#370617', 38, '#ffd166', 2.6);
+
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(28, 0, 18, -1.2, 1.2);
+      ctx.stroke();
+
+      // Ornate 5-point Royal Golden Crown with Ruby & Emerald Gems!
       ctx.fillStyle = c.crown || '#ffd166';
       ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(-2, -32); ctx.lineTo(6, -56); ctx.lineTo(16, -38);
-      ctx.lineTo(26, -58); ctx.lineTo(36, -38); ctx.lineTo(44, -54); ctx.lineTo(42, -30);
+      ctx.moveTo(-4, -34); ctx.lineTo(4, -64); ctx.lineTo(15, -44);
+      ctx.lineTo(26, -70); ctx.lineTo(37, -44); ctx.lineTo(48, -62); ctx.lineTo(46, -32);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      // Crown gems
+      ctx.fillStyle = '#ff0054';
+      ctx.beginPath(); ctx.arc(26, -42, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#06d6a0';
+      ctx.beginPath(); ctx.arc(12, -39, 3, 0, Math.PI * 2); ctx.arc(40, -39, 3, 0, Math.PI * 2); ctx.fill();
 
-      drawEye(ctx, 28, -5, 7.5, c.eye || '#ffba08', '#000000', true);
+      drawEye(ctx, 28, -5, 8.5, c.eye || '#ffba08', '#000000', true);
       break;
     }
 
     case 'boss_sea_dragon': {
       const body = c.body || '#0077b6';
       const lightning = c.lightning || '#00f5d4';
-      for (let seg = 6; seg >= 0; seg--) {
-        const sx = 42 - seg * 23;
-        const sy = Math.sin(t * 4.8 + seg * 0.75) * 14;
-        const rx = 20 - seg * 1.6;
-        const ry = 15 - seg * 1.2;
+
+      // 9 undulating storm-scaled dragon body segments with flowing golden dorsal mane!
+      const segPts = [];
+      for (let seg = 8; seg >= 0; seg--) {
+        const sx = 46 - seg * 21;
+        const sy = Math.sin(t * 4.8 + seg * 0.72) * 16;
+        segPts.push([sx, sy]);
+        const rx = 22 - seg * 1.6;
+        const ry = 16 - seg * 1.1;
+        // Golden storm dorsal mane flame
+        ctx.fillStyle = seg % 2 === 0 ? '#ffd166' : lightning;
+        ctx.beginPath();
+        ctx.moveTo(sx + 4, sy - ry + 2);
+        ctx.lineTo(sx - 12, sy - ry - 16);
+        ctx.lineTo(sx - 8, sy - ry + 3);
+        ctx.closePath();
+        ctx.fill();
         ctx.beginPath();
         ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
-        fillShadedBody(ctx, '#00b4d8', body, '#023e8a', ry, lightning, 1.6);
+        fillShadedBody(ctx, '#00b4d8', body, '#023e8a', ry, lightning, 1.8);
       }
-      const headY = Math.sin(t * 4.8) * 14;
+
+      // Crackling electric-cyan lightning bolt arcing along spine!
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(58, headY, 24, 15, 0, 0, Math.PI * 2);
-      fillShadedBody(ctx, '#48cae4', body, '#023e8a', 15, lightning, 1.8);
-      // Golden dragon antlers & flowing whiskers
-      ctx.fillStyle = c.horn || '#ffd166';
+      for (let i = 0; i < segPts.length; i += 2) {
+        const [px, py] = segPts[i];
+        const j = Math.sin(t * 24 + i * 3) * 8;
+        if (i === 0) ctx.moveTo(px, py + j); else ctx.lineTo(px, py + j);
+      }
+      ctx.stroke();
+
+      // Majestic Dragon Head, Branching Golden Antlers & Flowing Whiskers
+      const headY = Math.sin(t * 4.8) * 16;
       ctx.beginPath();
-      ctx.moveTo(50, headY - 12); ctx.lineTo(32, headY - 36); ctx.lineTo(44, headY - 10);
-      ctx.fill();
+      ctx.ellipse(64, headY, 27, 17, 0, 0, Math.PI * 2);
+      fillShadedBody(ctx, '#48cae4', body, '#023e8a', 17, lightning, 2.2);
+
+      // Branching golden antlers
+      ctx.strokeStyle = c.horn || '#ffd166';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(56, headY - 12); ctx.lineTo(36, headY - 40);
+      ctx.moveTo(46, headY - 26); ctx.lineTo(54, headY - 38);
+      ctx.moveTo(48, headY - 14); ctx.lineTo(28, headY - 32);
+      ctx.stroke();
+
+      // Twin flowing lightning whiskers
       ctx.strokeStyle = lightning;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(74, headY + 3);
-      ctx.quadraticCurveTo(88, headY - 6, 98, headY + Math.sin(t * 7) * 8);
+      ctx.moveTo(82, headY + 2);
+      ctx.quadraticCurveTo(96, headY - 10, 108, headY + Math.sin(t * 8) * 10);
+      ctx.moveTo(80, headY + 7);
+      ctx.quadraticCurveTo(94, headY + 14, 105, headY + 6 - Math.sin(t * 8) * 9);
       ctx.stroke();
-      drawEye(ctx, 64, headY - 4, 4.5, '#ffd166', '#03045e', true);
+
+      drawEye(ctx, 70, headY - 4, 5.2, '#ffd166', '#03045e', true);
       break;
     }
 
     case 'boss_trench_serpent': {
       const body = c.body || '#10002b';
       const rune = c.rune || '#c77dff';
-      for (let seg = 6; seg >= 0; seg--) {
-        const sx = 44 - seg * 22;
-        const sy = Math.sin(t * 4 + seg * 0.7) * 15;
-        const rx = 21 - seg * 1.6;
-        const ry = 16 - seg * 1.3;
-        // Spine
-        ctx.fillStyle = c.spine || '#7b2cbf';
+      for (let seg = 8; seg >= 0; seg--) {
+        const sx = 48 - seg * 21;
+        const sy = Math.sin(t * 4.2 + seg * 0.68) * 17;
+        const rx = 23 - seg * 1.6;
+        const ry = 17 - seg * 1.2;
+        // Jagged violet abyssal spines
+        ctx.fillStyle = c.spine || '#9d4edd';
         ctx.beginPath();
-        ctx.moveTo(sx, sy - ry); ctx.lineTo(sx - 9, sy - ry - 15); ctx.lineTo(sx + 5, sy - ry);
+        ctx.moveTo(sx + 4, sy - ry + 2);
+        ctx.lineTo(sx - 12, sy - ry - 19);
+        ctx.lineTo(sx - 6, sy - ry + 2);
+        ctx.closePath();
         ctx.fill();
         ctx.beginPath();
         ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
-        fillShadedBody(ctx, '#3c096c', body, '#030108', ry, rune, 1.8);
+        fillShadedBody(ctx, '#3c096c', body, '#030108', ry, rune, 2);
+        // Glowing amethyst rune diamond on each segment
+        ctx.fillStyle = rune;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 5); ctx.lineTo(sx + 4, sy); ctx.lineTo(sx, sy + 5); ctx.lineTo(sx - 4, sy);
+        ctx.closePath();
+        ctx.fill();
       }
-      const sHeadY = Math.sin(t * 4) * 15;
-      drawEye(ctx, 54, sHeadY - 4, 5.5, c.eye || '#ff0054', '#000000', true);
+      const sHeadY = Math.sin(t * 4.2) * 17;
+      // Fanged void jaw
+      ctx.fillStyle = '#ffffff';
+      for (let fx = 52; fx <= 64; fx += 4) {
+        ctx.beginPath();
+        ctx.moveTo(fx, sHeadY + 6); ctx.lineTo(fx + 2, sHeadY + 13); ctx.lineTo(fx + 4, sHeadY + 6);
+        ctx.fill();
+      }
+      drawEye(ctx, 56, sHeadY - 4, 6.2, c.eye || '#ff0054', '#000000', true);
       break;
     }
 
     case 'boss_crystal_angler': {
       const body = c.body || '#00b4d8';
-      drawTailFin(ctx, -44, tailWag, 22, 22, '#48cae4', 0.4, '#e0aaff');
-      traceFishBody(ctx, 50, 30, 0.15);
-      fillShadedBody(ctx, '#90e0ef', body, '#023e8a', 30, '#e0aaff', 2);
+      drawTailFin(ctx, -50, tailWag, 28, 28, '#48cae4', 0.45, '#e0aaff');
+      drawDorsalFin(ctx, 10, -28, -32, -16, -14, -48, '#90e0ef', '#e0aaff');
+      traceFishBody(ctx, 56, 34, 0.16);
+      fillShadedBody(ctx, '#caf0f8', body, '#023e8a', 34, '#e0aaff', 2.4);
 
-      // Prismatic crystal facets
-      ctx.fillStyle = c.crystal || '#e0aaff';
-      [[-18, -10], [0, 8], [16, -6], [-4, -16], [10, 14]].forEach(([cx, cy]) => {
+      // Multi-faceted prismatic crystal armor plates!
+      const facets = [[-22, -12, 11], [-2, 10, 12], [18, -8, 10], [-6, -18, 9], [12, 16, 10], [-28, 4, 9]];
+      facets.forEach(([cx, cy, s], idx) => {
+        ctx.fillStyle = idx % 2 === 0 ? 'rgba(224, 170, 255, 0.85)' : 'rgba(255, 255, 255, 0.72)';
+        ctx.strokeStyle = '#48cae4';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(cx, cy - 9); ctx.lineTo(cx + 7, cy); ctx.lineTo(cx, cy + 9); ctx.lineTo(cx - 7, cy);
+        ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s * 0.7, cy); ctx.lineTo(cx, cy + s); ctx.lineTo(cx - s * 0.7, cy);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
       });
 
-      // Diamond star lantern
-      const lx = 62, ly = -44 + Math.sin(t * 4) * 4;
-      ctx.strokeStyle = '#90e0ef';
-      ctx.lineWidth = 3;
+      // Crystal needle fangs
+      ctx.fillStyle = '#e0fbfc';
+      for (let fx = 34; fx <= 50; fx += 5) {
+        ctx.beginPath();
+        ctx.moveTo(fx, 12); ctx.lineTo(fx + 2, 22); ctx.lineTo(fx + 4, 12);
+        ctx.fill();
+      }
+
+      // Radiant 8-point Supernova Diamond Star Lantern!
+      const lx = 70, ly = -48 + Math.sin(t * 4) * 5;
+      ctx.strokeStyle = '#e0aaff';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(24, -24); ctx.quadraticCurveTo(46, -56, lx, ly);
+      ctx.moveTo(26, -26); ctx.quadraticCurveTo(52, -64, lx, ly);
       ctx.stroke();
-      const dHalo = ctx.createRadialGradient(lx, ly, 2, lx, ly, 26);
+      const dHalo = ctx.createRadialGradient(lx, ly, 3, lx, ly, 36);
       dHalo.addColorStop(0, '#ffffff');
-      dHalo.addColorStop(0.4, 'rgba(72, 202, 228, 0.85)');
+      dHalo.addColorStop(0.35, 'rgba(72, 202, 228, 0.9)');
+      dHalo.addColorStop(0.7, 'rgba(224, 170, 255, 0.45)');
       dHalo.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = dHalo;
       ctx.beginPath();
-      ctx.arc(lx, ly, 26, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 36, 0, Math.PI * 2);
       ctx.fill();
-      drawEye(ctx, 32, -6, 4.8, '#ffffff', '#03045e', true);
+      // Diamond star core
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(lx, ly - 13); ctx.lineTo(lx + 4, ly - 4); ctx.lineTo(lx + 13, ly);
+      ctx.lineTo(lx + 4, ly + 4); ctx.lineTo(lx, ly + 13); ctx.lineTo(lx - 4, ly + 4);
+      ctx.lineTo(lx - 13, ly); ctx.lineTo(lx - 4, ly - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      drawEye(ctx, 36, -6, 5.5, '#ffffff', '#03045e', true);
       break;
     }
 
@@ -2500,110 +2665,169 @@ export function renderFishSpecies(fish, ctx, type) {
       const flipperWagM = Math.sin(t * 3) * 0.35;
       const body = c.body || '#d90429';
       const magma = c.magma || '#ff5400';
+
+      // Volcanic ember glow radiating from shell
+      const mGlow = ctx.createRadialGradient(0, 0, 16, 0, 0, 62);
+      mGlow.addColorStop(0, 'rgba(255, 190, 11, 0.55)');
+      mGlow.addColorStop(0.6, 'rgba(255, 84, 0, 0.25)');
+      mGlow.addColorStop(1, 'rgba(255, 84, 0, 0)');
+      ctx.fillStyle = mGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 62, 0, Math.PI * 2);
+      ctx.fill();
+
       [-1, 1].forEach(dir => {
         ctx.save();
-        ctx.translate(18, dir * 20);
+        ctx.translate(20, dir * 24);
         ctx.rotate(dir * (-0.5 + flipperWagM));
         ctx.fillStyle = body;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 26, 10, dir * -0.4, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 32, 12, dir * -0.4, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = magma;
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
       });
-      ctx.beginPath();
-      ctx.ellipse(42, 0, 17, 13, 0, 0, Math.PI * 2);
-      fillShadedBody(ctx, '#ef233c', body, '#8d0801', 13, '#2b2d42', 1.8);
-      drawEye(ctx, 48, -4, 4.2, '#ffd166', '#000000', true);
 
       ctx.beginPath();
-      ctx.ellipse(0, 0, 44, 33, 0, 0, Math.PI * 2);
-      fillShadedBody(ctx, '#4a4e69', c.shell || '#2b2d42', '#111827', 33, magma, 3);
-      // Molten lava fissures
+      ctx.ellipse(48, 0, 20, 15, 0, 0, Math.PI * 2);
+      fillShadedBody(ctx, '#ff5400', body, '#6a040f', 15, '#ffd166', 2);
+      drawEye(ctx, 54, -4, 4.8, '#ffd166', '#000000', true);
+
+      // Obsidian Volcanic Shell with Glowing Molten Lava Rivers
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 50, 38, 0, 0, Math.PI * 2);
+      fillShadedBody(ctx, '#374151', c.shell || '#1f2937', '#030712', 38, magma, 3.5);
+
       ctx.strokeStyle = magma;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.moveTo(-24, 0); ctx.lineTo(0, -14); ctx.lineTo(24, 0); ctx.lineTo(0, 14); ctx.closePath();
+      ctx.moveTo(-30, 0); ctx.lineTo(0, -18); ctx.lineTo(30, 0); ctx.lineTo(0, 18); ctx.closePath();
+      ctx.moveTo(-22, -22); ctx.lineTo(0, 0); ctx.lineTo(22, 22);
+      ctx.moveTo(-22, 22); ctx.lineTo(0, 0); ctx.lineTo(22, -22);
       ctx.stroke();
-      ctx.fillStyle = '#ffd166';
+
+      ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.arc(0, 0, 9.5 + Math.sin(t * 6) * 1.5, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
 
     case 'boss_thunder_manta': {
       const spark = c.spark || '#00f5d4';
-      const wingWave = Math.sin(t * 4) * 8;
+      const wingWave = Math.sin(t * 4.2) * 10;
+
+      // High-voltage crackling whip tail
       ctx.strokeStyle = spark;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(-38, 0);
-      ctx.lineTo(-98, Math.sin(t * 6) * 14);
+      ctx.moveTo(-42, 0);
+      ctx.lineTo(-65, Math.sin(t * 14) * 10);
+      ctx.lineTo(-88, -Math.sin(t * 14) * 12);
+      ctx.lineTo(-115, Math.sin(t * 8) * 16);
       ctx.stroke();
 
+      // Massive storm-god manta wings with cephalic horns
       ctx.beginPath();
-      ctx.moveTo(62, 0);
-      ctx.bezierCurveTo(22, -26, -8, -62 + wingWave, -22, -58 + wingWave);
-      ctx.lineTo(-42, 0);
-      ctx.lineTo(-22, 58 - wingWave);
-      ctx.bezierCurveTo(-8, 62 - wingWave, 22, 26, 62, 0);
+      ctx.moveTo(68, -6);
+      ctx.lineTo(80, -15);
+      ctx.lineTo(58, -16);
+      ctx.bezierCurveTo(22, -32, -10, -72 + wingWave, -26, -68 + wingWave);
+      ctx.lineTo(-46, 0);
+      ctx.lineTo(-26, 68 - wingWave);
+      ctx.bezierCurveTo(-10, 72 - wingWave, 22, 32, 58, 16);
+      ctx.lineTo(80, 15);
+      ctx.lineTo(68, 6);
       ctx.closePath();
-      fillShadedBody(ctx, '#0077b6', c.body || '#03045e', '#000814', 56, spark, 3);
-      drawEye(ctx, 38, -14, 4.5, c.eye || '#ffd166', '#000000', true);
-      drawEye(ctx, 38, 14, 4.5, c.eye || '#ffd166', '#000000', true);
+      fillShadedBody(ctx, '#0077b6', c.body || '#03045e', '#000814', 66, spark, 3.4);
+
+      // Branching lightning arcs across wings!
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(20, 0); ctx.lineTo(-4, -28 + wingWave * 0.5); ctx.lineTo(-18, -52 + wingWave);
+      ctx.moveTo(20, 0); ctx.lineTo(-4, 28 - wingWave * 0.5); ctx.lineTo(-18, 52 - wingWave);
+      ctx.stroke();
+
+      drawEye(ctx, 42, -16, 5.2, c.eye || '#ffd166', '#000000', true);
+      drawEye(ctx, 42, 16, 5.2, c.eye || '#ffd166', '#000000', true);
       break;
     }
 
     case 'boss_ghost_phantom': {
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = 0.88;
       const body = c.body || '#06d6a0';
-      drawTailFin(ctx, -50, tailWag, 26, 22, body, 0.5, '#70e000');
-      traceFishBody(ctx, 58, 24, 0.2);
-      fillShadedBody(ctx, '#a7f3d0', body, '#065f46', 24, '#70e000', 1.8);
-      // Spectral skull & ribs
-      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-      ctx.lineWidth = 2.4;
-      for (let rx = -18; rx <= 10; rx += 9) {
+      // Trailing spectral will-o'-the-wisp flames
+      for (let i = 0; i < 5; i++) {
+        const fx = -48 - i * 18;
+        const fy = Math.sin(t * 5 + i * 1.1) * 14;
+        const wGrad = ctx.createRadialGradient(fx, fy, 1, fx, fy, 12 - i * 1.4);
+        wGrad.addColorStop(0, '#ffffff');
+        wGrad.addColorStop(0.5, 'rgba(112, 224, 0, 0.75)');
+        wGrad.addColorStop(1, 'rgba(6, 214, 160, 0)');
+        ctx.fillStyle = wGrad;
         ctx.beginPath();
-        ctx.arc(rx, 0, 12, -0.9, 0.9);
+        ctx.arc(fx, fy, 12 - i * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawTailFin(ctx, -56, tailWag, 34, 28, body, 0.55, '#70e000');
+      drawDorsalFin(ctx, 18, -22, -32, -16, -8, -46, body, '#70e000');
+      traceFishBody(ctx, 64, 27, 0.22);
+      fillShadedBody(ctx, '#a7f3d0', body, '#065f46', 27, '#70e000', 2.2);
+
+      // Luminous spectral ribcage & skull
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 2.8;
+      for (let rx = -24; rx <= 14; rx += 9.5) {
+        ctx.beginPath();
+        ctx.arc(rx, 0, 14, -0.95, 0.95);
         ctx.stroke();
       }
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(32, -2, 13, 0, Math.PI * 2);
+      ctx.arc(36, -2, 15, 0, Math.PI * 2);
       ctx.fill();
-      drawEye(ctx, 37, -4, 4.5, '#70e000', '#000000', true);
+      drawEye(ctx, 41, -4, 5.5, '#70e000', '#000000', true);
       break;
     }
 
     case 'boss_chronos_whale': {
       const body = c.body || '#ffd166';
-      drawTailFin(ctx, -82, tailWag * 0.8, 44, 36, body, 0.5, '#e85d04');
-      traceFishBody(ctx, 92, 36, 0.22);
-      fillShadedBody(ctx, '#fff3b0', body, c.belly || '#ffe8d6', 36, '#e85d04', 2.4);
+      drawTailFin(ctx, -88, tailWag * 0.8, 52, 42, body, 0.52, '#e85d04');
+      traceFishBody(ctx, 100, 40, 0.22);
+      fillShadedBody(ctx, '#fffbeb', body, c.belly || '#ffe8d6', 40, '#d97706', 2.8);
 
-      // Rotating golden clockwork gear halo
-      ctx.save();
-      ctx.translate(-5, -5);
-      ctx.rotate(t * 0.8);
-      ctx.strokeStyle = c.gear || '#b45309';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 21, 0, Math.PI * 2);
-      ctx.stroke();
-      for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+      // Interlocking Counter-Rotating Golden Clockwork Gears & Celestial Time Halo!
+      const drawGear = (gx, gy, r, teeth, speed, col) => {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(t * speed);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 18, Math.sin(a) * 18);
-        ctx.lineTo(Math.cos(a) * 27, Math.sin(a) * 27);
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.stroke();
-      }
-      ctx.restore();
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < teeth; i++) {
+          const a = (i / teeth) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+          ctx.lineTo(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7));
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+      drawGear(-8, -5, 22, 10, 0.75, '#b45309');
+      drawGear(24, 6, 13, 8, -1.2, '#38bdf8');
+      drawGear(-36, 4, 11, 6, -1.5, '#e85d04');
 
-      drawPectoralFin(ctx, 20, 16, 36, 14, 0.5, '#f4a261', finFlutter * 0.4);
-      drawEye(ctx, 64, -8, 5.2, c.eye || '#38bdf8', '#0f172a', true);
+      drawPectoralFin(ctx, 22, 18, 44, 16, 0.5, '#f4a261', finFlutter * 0.4);
+      drawEye(ctx, 70, -9, 6.0, c.eye || '#38bdf8', '#0f172a', true);
       break;
     }
 
